@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""Local-only review scaffolding. Machine validation is not academic acceptance."""
+import argparse
+import csv
+import hashlib
+import json
+import re
+import sys
+import zipfile
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RULES = ROOT / 'skills/thesis-review/references/rules.json'
+MODULES = ROOT / 'skills/thesis-review/references/modules.json'
+CATEGORIES = {'manuscript','literature','experiment','code','system','institution'}
+STATUSES = {'PENDING','PASS','ISSUE','BLOCKED','NA'}
+SEVERITIES = {'S0','S1','S2','S3','S4'}
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def dump(path, obj):
+    Path(path).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+def sha(path):
+    with Path(path).open('rb') as f:
+        h = hashlib.sha256()
+        for part in iter(lambda: f.read(1024*1024), b''):
+            h.update(part)
+    return h.hexdigest()
+
+
+def nonempty(s):
+    return isinstance(s, str) and bool(s.strip())
+
+
+def safe_path(root, value):
+    if not nonempty(value) or Path(value).is_absolute():
+        raise ValueError(f'Expected project-relative path: {value!r}')
+    root = Path(root).resolve()
+    path = (root / value).resolve(strict=True)
+    if not path.is_relative_to(root) or not path.is_file():
+        raise ValueError(f'Path must be a file within project: {value!r}')
+    return path
+
+
+def adapter(path):
+    """Read only selected ZIP entries, do not extract or redistribute private corpus."""
+    prefix = 'writing_logic/'
+    targets = ['thesis_writing_logic_implementation.md', 'schema/function_registry.json',
+               'schema/relation_registry.json', 'schema/writing_quality.schema.json',
+               'schema/composition_plan.schema.json', 'schema/data_contract.md']
+    with zipfile.ZipFile(path) as z:
+        entries = {}
+        for name in targets:
+            info = z.getinfo(prefix + name)
+            if info.file_size > 4_000_000:
+                raise ValueError(f'Unexpectedly large adapter entry: {name}')
+            entries[name] = z.read(info)
+        functions = json.loads(entries[targets[1]])['labels']
+        relations = json.loads(entries[targets[2]])['relations']
+    return {'zip_sha256': sha(path),
+            'entry_sha256': {key: hashlib.sha256(data).hexdigest() for key, data in entries.items()},
+            'function_codes': [x['code'] for x in functions],
+            'relation_codes': [x['name'] for x in relations],
+            'status': 'metadata_only',
+            'warning': 'Local compatibility metadata; no semantic gate or corpus validation performed.'}
+
+
+def tex_inventory(root, manifest):
+    labels, refs, headings = [], [], []
+    for item in manifest:
+        if 'manuscript' not in item['categories'] or not item['path'].lower().endswith('.tex'):
+            continue
+        text = safe_path(root,item['path']).read_text(encoding='utf-8')
+        for line_no, raw in enumerate(text.splitlines(), 1):
+            line = re.split(r'(?<!\\)%', raw, maxsplit=1)[0]
+            for m in re.finditer(r'\\(chapter|section|subsection|subsubsection)\*?\{([^{}]+)\}',line):
+                headings.append({'path':item['path'],'line':line_no,'level':m[1],'title':m[2]})
+            for m in re.finditer(r'\\(label|ref|eqref|autoref|cref|Cref|pageref)\{([^{}]+)\}',line):
+                target = labels if m[1]=='label' else refs
+                for key in m[2].split(','):
+                    target.append({'path':item['path'],'line':line_no,'key':key.strip()})
+    counts = Counter(x['key'] for x in labels)
+    return {'status':'heuristic_candidates_only','headings':headings,'labels':labels,'references':refs,
+            'duplicate_label_candidates':sorted(k for k,v in counts.items() if v>1),
+            'unresolved_reference_candidates':[x for x in refs if x['key'] not in counts]}
+
+
+def prepare(root, config, out):
+    root = Path(root).resolve(strict=True)
+    config = Path(config).resolve(strict=True)
+    cfg = read_json(config)
+    if not nonempty(cfg.get('title')) or not isinstance(cfg.get('inputs'),dict):
+        raise ValueError('Config requires title and inputs object')
+    if set(cfg['inputs']) - CATEGORIES:
+        raise ValueError('Unknown input category')
+    assets = {}
+    for category, paths in cfg['inputs'].items():
+        if not isinstance(paths,list):
+            raise ValueError(f'{category} must contain an array of paths')
+        for value in paths:
+            path = safe_path(root,value)
+            key = path.relative_to(root).as_posix()
+            if key not in assets:
+                assets[key]={'path':key,'sha256':sha(path),'size':path.stat().st_size,'categories':[]}
+            if category not in assets[key]['categories']:
+                assets[key]['categories'].append(category)
+    if not any('manuscript' in x['categories'] for x in assets.values()):
+        raise ValueError('At least one manuscript input is required')
+    manifest = sorted(assets.values(),key=lambda x:x['path'])
+    rules = read_json(RULES)
+    out = Path(out)
+    # Prepare all inputs before creating the output directory; never overwrite a prior run.
+    v2 = adapter(safe_path(root,cfg['writing_logic_zip'])) if cfg.get('writing_logic_zip') else None
+    inventory = tex_inventory(root, manifest)
+    out.mkdir(parents=True,exist_ok=False)
+    frozen = {'version':'0.1.0','title':cfg['title'],'scope':cfg.get('scope','full'),
+              'config_sha256':sha(config),'rules_sha256':sha(RULES),'assets':manifest,'writing_logic':v2}
+    dump(out/'manifest.json',frozen)
+    dump(out/'inventory.json',inventory)
+    categories = {c for a in manifest for c in a['categories']}
+    decisions=[]
+    for rule in rules:
+        missing=set(rule['required_inputs'])-categories
+        if rule['id'] in {'R04-04','R15-03'} and 'institution' not in categories:
+            missing.add('institution')
+        decisions.append({'rule_id':rule['id'],'status':'BLOCKED' if missing else 'PENDING',
+                          'reason':('Missing input categories: '+', '.join(sorted(missing))) if missing else '',
+                          'evidence':[],'issue_ids':[]})
+    dump(out/'review.json',{'manifest_sha256':sha(out/'manifest.json'),'review_mode':'not_started',
+                            'scope_note':'','decisions':decisions,'issues':[]})
+    return frozen
+
+
+def validate(root, run):
+    root,run=Path(root).resolve(strict=True),Path(run).resolve(strict=True)
+    manifest=read_json(run/'manifest.json')
+    review=read_json(run/'review.json')
+    errors=[]
+    if manifest.get('rules_sha256') != sha(RULES): errors.append('Rule set changed; prepare a new run')
+    if review.get('manifest_sha256') != sha(run/'manifest.json'): errors.append('Manifest hash mismatch')
+    rules={x['id']:x for x in read_json(RULES)}
+    assets={a['path']:a for a in manifest['assets']}
+    for key,a in assets.items():
+        try:
+            if sha(safe_path(root,key))!=a['sha256']: errors.append(f'Input changed: {key}')
+        except (OSError,ValueError) as exc: errors.append(f'Input unavailable: {key}: {exc}')
+    text_cache={}
+    def evidence_check(evidence, name, required=False):
+        if not isinstance(evidence,list) or (required and not evidence):
+            errors.append(f'{name}: missing/invalid evidence'); return
+        for e in evidence:
+            if not isinstance(e,dict) or e.get('path') not in assets or not nonempty(e.get('locator')) or not nonempty(e.get('excerpt')) or e.get('kind') not in {'text','artifact'}:
+                errors.append(f'{name}: invalid evidence record'); continue
+            if e['kind']=='text':
+                try:
+                    if e['path'] not in text_cache:
+                        text_cache[e['path']]=safe_path(root,e['path']).read_text(encoding='utf-8')
+                    if e['excerpt'] not in text_cache[e['path']]: errors.append(f'{name}: excerpt not found in {e["path"]}')
+                except (OSError,ValueError,UnicodeError) as exc: errors.append(f'{name}: unreadable text evidence: {exc}')
+    issues={}
+    raw_issues=review.get('issues')
+    if not isinstance(raw_issues,list): raise ValueError('issues must be array')
+    for i,issue in enumerate(raw_issues):
+        if not isinstance(issue,dict): errors.append(f'Invalid issue {i}');continue
+        key=issue.get('id')
+        if not nonempty(key) or not re.fullmatch(r'I-[0-9]{3,}',key) or key in issues:
+            errors.append(f'Duplicate/invalid issue ID: {key}');continue
+        issues[key]=issue
+        if issue.get('rule_id') not in rules or issue.get('severity') not in SEVERITIES or issue.get('state') not in {'OPEN','DISPUTED'}:
+            errors.append(f'{key}: invalid rule, severity or state (resolution requires new run)')
+        for field in ('title','location','description','impact','recommendation','retest'):
+            if not nonempty(issue.get(field)): errors.append(f'{key}: missing {field}')
+        evidence_check(issue.get('evidence'),key,required=True)
+    decisions={}
+    linked=set()
+    raw_decisions=review.get('decisions')
+    if not isinstance(raw_decisions,list): raise ValueError('decisions must be array')
+    for d in raw_decisions:
+        if not isinstance(d,dict): errors.append('Invalid decision');continue
+        key=d.get('rule_id'); status=d.get('status')
+        if key not in rules or key in decisions: errors.append(f'Unknown/duplicate rule: {key}');continue
+        decisions[key]=d
+        if status not in STATUSES: errors.append(f'{key}: invalid status');continue
+        if status!='PENDING' and not nonempty(d.get('reason')): errors.append(f'{key}: missing rationale')
+        evidence_check(d.get('evidence'),key,required=status in {'PASS','ISSUE'})
+        ids=d.get('issue_ids')
+        if not isinstance(ids,list) or any(not isinstance(x,str) for x in ids): errors.append(f'{key}: invalid issue_ids');continue
+        if len(ids)!=len(set(ids)): errors.append(f'{key}: duplicate issue links')
+        if status=='ISSUE' and not ids: errors.append(f'{key}: ISSUE requires linked issue')
+        if status!='ISSUE' and ids: errors.append(f'{key}: only ISSUE can link issues')
+        for i in ids:
+            if i not in issues or issues[i].get('rule_id')!=key: errors.append(f'{key}: invalid issue link {i}')
+            linked.add(i)
+        if status=='PASS':
+            needed=set(rules[key]['required_inputs'])
+            if key in {'R04-04','R15-03'}: needed.add('institution')
+            covered={c for e in d.get('evidence',[]) if isinstance(e,dict) for c in assets.get(e.get('path'),{}).get('categories',[])}
+            if needed-covered: errors.append(f'{key}: PASS lacks required evidence categories: {sorted(needed-covered)}')
+    if set(rules)-set(decisions): errors.append(f'Missing decisions: {sorted(set(rules)-set(decisions))}')
+    if set(issues)-linked: errors.append(f'Orphan issues: {sorted(set(issues)-linked)}')
+    mode=review.get('review_mode')
+    if mode not in {'not_started','single-agent','multi-agent','human-assisted'}: errors.append('Invalid review_mode')
+    assessed=any(d.get('status') in {'PASS','ISSUE','NA'} for d in decisions.values())
+    if assessed and (mode=='not_started' or not nonempty(review.get('scope_note'))): errors.append('Assessed rules require actual review mode and scope note')
+    coverage=Counter(d.get('status') for d in decisions.values())
+    severe=any(i.get('severity') in {'S0','S1'} for i in issues.values())
+    gates={}
+    for gate in sorted({r['gate'] for r in rules.values()}):
+        ids={k for k,r in rules.items() if r['gate']==gate}
+        group=[decisions.get(k,{}).get('status','PENDING') for k in ids]
+        if any(i.get('rule_id') in ids and i.get('severity') in {'S0','S1'} for i in issues.values()): state='MAJOR_ISSUE'
+        elif any(x in {'PENDING','BLOCKED'} for x in group): state='INCOMPLETE'
+        elif 'ISSUE' in group: state='ISSUES_FOUND'
+        elif all(x=='NA' for x in group): state='NOT_APPLICABLE'
+        else: state='REVIEW_REPORTED_CLEAR'
+        gates[gate]=state
+    return {'machine_valid':not errors,'errors':errors,'coverage':dict(coverage),'total_rules':len(rules),
+            'gates':gates,'major_issue_reported':severe,'academic_acceptance':'NOT_DETERMINED'}
+
+
+def report(root,run):
+    run=Path(run)
+    result=validate(root,run)
+    if not result['machine_valid']: raise ValueError('Invalid review: '+ '; '.join(result['errors']))
+    review=read_json(run/'review.json');manifest=read_json(run/'manifest.json')
+    lines=['# 论文评审报告 / Thesis review report','',f"论文：{manifest['title']}",f"冻结清单 SHA-256：{review['manifest_sha256']}",f"评审模式：{review['review_mode']}",f"范围：{review['scope_note'] or '未开始人工或 Agent 评审'}",'',
+           '机器契约校验通过，不代表学术通过。未核实项不得作为已确认结论。','', '## 覆盖状态']
+    lines.extend(f'- {key}: {result["coverage"].get(key,0)} / {result["total_rules"]}' for key in sorted(STATUSES))
+    lines.extend(['','## 门禁（仅反映已记录意见）']+[f'- {k}: {v}' for k,v in result['gates'].items()])
+    lines.extend(['','## 主要问题与修订建议'])
+    for i in sorted(review['issues'],key=lambda x:(x['severity'],x['id'])):
+        lines.extend(['',f"### {i['id']} · {i['severity']} · {i['title']}",f"规则：{i['rule_id']}；位置：{i['location']}；状态：{i['state']}",f"问题：{i['description']}",f"影响：{i['impact']}",f"建议：{i['recommendation']}",f"复审：{i['retest']}"])
+        for e in i['evidence']: lines.append(f"- 证据：`{e['path']}` · {e['locator']} · {e['excerpt']}")
+    if not review['issues']: lines.append('尚无已记录问题；不代表论文不存在问题。')
+    lines.extend(['','## 未完成或阻断规则'])
+    for d in review['decisions']:
+        if d['status'] in {'BLOCKED','PENDING'}: lines.append(f"- {d['rule_id']} ({d['status']}): {d['reason'] or '尚未审查'}")
+    lines.extend(['','## 结论','学术验收：未确定。模拟意见不能代替正式评阅。'])
+    (run/'report.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+    fields=['id','rule_id','severity','title','location','description','impact','recommendation','retest','state','evidence']
+    # Guard formula-like text when opening CSV in a spreadsheet.
+    def cell(value):
+        value=str(value)
+        return "'"+value if value.lstrip().startswith(('=','+','-','@')) or value.startswith(('\t','\r','\n')) else value
+    with (run/'issues.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader()
+        for i in review['issues']:
+            row={k:cell(i[k]) for k in fields if k!='evidence'}
+            row['evidence']=cell(json.dumps(i['evidence'],ensure_ascii=False));writer.writerow(row)
+    dump(run/'coverage.json',result)
+    return result
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    sub=p.add_subparsers(dest='command',required=True)
+    prep=sub.add_parser('prepare');prep.add_argument('--project',required=True);prep.add_argument('--config',required=True);prep.add_argument('--out',required=True)
+    for name in ('validate','report'):
+        sp=sub.add_parser(name);sp.add_argument('--project',required=True);sp.add_argument('--run',required=True)
+    ad=sub.add_parser('adapter');ad.add_argument('--zip',required=True);ad.add_argument('--out',required=True)
+    a=p.parse_args()
+    try:
+        if a.command=='prepare':
+            prepare(a.project,a.config,a.out);result={'prepared':str(a.out),'academic_acceptance':'NOT_DETERMINED'}
+        elif a.command=='adapter':
+            result=adapter(a.zip)
+            if Path(a.out).exists(): raise ValueError('Adapter output already exists')
+            dump(a.out,result)
+        elif a.command=='validate': result=validate(a.project,a.run)
+        else: result=report(a.project,a.run)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        return 1 if result.get('machine_valid') is False else 0
+    except (OSError,ValueError,KeyError,TypeError,zipfile.BadZipFile) as exc:
+        print(f'Error: {exc}',file=sys.stderr);return 1
+
+if __name__=='__main__': sys.exit(main())

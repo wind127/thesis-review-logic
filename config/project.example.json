@@ -1,0 +1,17 @@
+{
+  "title": "Synthetic thesis example",
+  "language": "zh-CN",
+  "inputs": {
+    "manuscript": [
+      "examples/synthetic/thesis.tex"
+    ],
+    "literature": [],
+    "experiment": [],
+    "code": [],
+    "system": [],
+    "institution": []
+  },
+  "writing_logic_zip": null,
+  "rubric": "advisory",
+  "scope": "full"
+}

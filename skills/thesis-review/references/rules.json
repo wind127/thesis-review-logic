@@ -1,0 +1,898 @@
+[
+  {
+    "id": "R01-01",
+    "module": "R01",
+    "name": "章节职责",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "逐章列出研究任务、输入与输出，比较目录及正文",
+    "failure_condition": "章节任务缺失或正文不履行标题职责",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R01-02",
+    "module": "R01",
+    "name": "篇幅分布",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "按正文范围统计章、节、段文字量；结合授权参考样本的同功能分布",
+    "failure_condition": "内容不足或过度集中影响任务完成；不以固定页数直接判错",
+    "severity": "S3",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R01-03",
+    "module": "R01",
+    "name": "层级与标题",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "核对标题层级、命名粒度和同级并列关系",
+    "failure_condition": "层级不当、交叉重复或标题与内容不符",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R01-04",
+    "module": "R01",
+    "name": "章节构成",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "核对引入、研究方法、结果分析、小结等是否承担实际功能",
+    "failure_condition": "关键论证环节缺失；不以固定模板替代学校要求",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R02-01",
+    "module": "R02",
+    "name": "问题链",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "将背景、研究空白、研究任务、方法和结论逐项映射",
+    "failure_condition": "提出的问题没有回答或后文研究缺少动机",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R02-02",
+    "module": "R02",
+    "name": "章节依赖",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "检查上一章的输出与下一章的输入是否真实对应",
+    "failure_condition": "章节只在文字上串联，实际无依赖或关系表述错误",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R02-03",
+    "module": "R02",
+    "name": "贡献闭环",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "对照摘要、绪论、方法、实验和总结中的贡献",
+    "failure_condition": "重要贡献缺少可定位的方法与证据",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R02-04",
+    "module": "R02",
+    "name": "范围边界",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "记录研究对象、可观察量、适用场景及前提",
+    "failure_condition": "研究问题或推论的范围无依据地改变",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R03-01",
+    "module": "R03",
+    "name": "最近邻工作",
+    "role": "E02",
+    "gate": "T1",
+    "required_inputs": [
+      "literature"
+    ],
+    "procedure": "针对每项创新检索并阅读最接近的已发表研究，记录日期及证据",
+    "failure_condition": "未比较实质相近工作或错误宣称空白",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R03-02",
+    "module": "R03",
+    "name": "创新实质",
+    "role": "E02",
+    "gate": "T1",
+    "required_inputs": [
+      "literature"
+    ],
+    "procedure": "对比输入、问题假设、机制、算法、评价条件",
+    "failure_condition": "仅更名或组合而未说明解决的具体问题",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R03-03",
+    "module": "R03",
+    "name": "机制必要性",
+    "role": "E02",
+    "gate": "T1",
+    "required_inputs": [
+      "literature"
+    ],
+    "procedure": "比较简化方案与关键模块，记录同条件对照",
+    "failure_condition": "把常见模块堆叠直接作为独立创新",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R03-04",
+    "module": "R03",
+    "name": "研究意义",
+    "role": "E02",
+    "gate": "T1",
+    "required_inputs": [
+      "literature"
+    ],
+    "procedure": "区分实际需求、理论贡献及可证实的应用价值",
+    "failure_condition": "研究意义超出已验证范围",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R04-01",
+    "module": "R04",
+    "name": "研究任务完成",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "列举已完成、未完成、计划开展的任务及支撑物",
+    "failure_condition": "把计划或未经验证的成果写成完成",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R04-02",
+    "module": "R04",
+    "name": "方法深度",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "按任务审查定义、原理、算法和验证是否充分",
+    "failure_condition": "主要研究任务只有概念性描述",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R04-03",
+    "module": "R04",
+    "name": "独立贡献",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "检查各方法章节是否回答不同且相关的问题",
+    "failure_condition": "研究章节实质重复且无新增研究",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R04-04",
+    "module": "R04",
+    "name": "学位适配",
+    "role": "E01",
+    "gate": "T1",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "对照作者提供的有效校院评阅标准；缺失则标记阻断",
+    "failure_condition": "违反适用的强制学位要求",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R05-01",
+    "module": "R05",
+    "name": "假设与输入",
+    "role": "E03",
+    "gate": "T2",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "定义输入、输出、观测限制和任务假设",
+    "failure_condition": "假设与研究场景不符或使用不可获得的信息",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R05-02",
+    "module": "R05",
+    "name": "设计依据",
+    "role": "E03",
+    "gate": "T2",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "将关键设计与理论、前置分析、可验证假设连接",
+    "failure_condition": "关键模块没有合理依据",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R05-03",
+    "module": "R05",
+    "name": "数据流与复杂度",
+    "role": "E03",
+    "gate": "T2",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "追踪中间量、模块接口、训练/推理分支和代价",
+    "failure_condition": "数据流不成立、计算复杂度或实现限制被忽略",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R05-04",
+    "module": "R05",
+    "name": "替代解释",
+    "role": "E03",
+    "gate": "T2",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "寻找简化模型、混杂因素和反例；不凭可能性定罪",
+    "failure_condition": "已确认主要结论存在未处理的替代解释",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R06-01",
+    "module": "R06",
+    "name": "符号与作用域",
+    "role": "E03",
+    "gate": "T2",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "建立符号表，追踪首次定义、索引及符号复用",
+    "failure_condition": "变量未定义、符号冲突或索引含义改变",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R06-02",
+    "module": "R06",
+    "name": "量纲与张量维度",
+    "role": "E03",
+    "gate": "T2",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "逐式核对形状、单位、矩阵运算和广播规则",
+    "failure_condition": "数学运算不合法或量纲错误",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R06-03",
+    "module": "R06",
+    "name": "边界条件",
+    "role": "E03",
+    "gate": "T2",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "代入空集、零分母、极端值及短序列等适用边界",
+    "failure_condition": "关键公式在实际可达输入下未定义",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R06-04",
+    "module": "R06",
+    "name": "推导与约束",
+    "role": "E03",
+    "gate": "T2",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "核对推导、概率归一化、优化目标与使用位置",
+    "failure_condition": "公式推导或数学性质与主张矛盾",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R07-01",
+    "module": "R07",
+    "name": "样本与标签",
+    "role": "E04",
+    "gate": "T3",
+    "required_inputs": [
+      "experiment"
+    ],
+    "procedure": "核查来源、标签含义、样本构造、数据集版本及覆盖",
+    "failure_condition": "标签与任务不匹配或样本定义不清",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R07-02",
+    "module": "R07",
+    "name": "划分与泄漏",
+    "role": "E04",
+    "gate": "T3",
+    "required_inputs": [
+      "experiment"
+    ],
+    "procedure": "审查样本归属、预处理拟合范围、重复相关样本与目标域选参",
+    "failure_condition": "测试信息泄漏或未披露的测试后选参影响主结论",
+    "severity": "S0",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R07-03",
+    "module": "R07",
+    "name": "基线公平性",
+    "role": "E04",
+    "gate": "T3",
+    "required_inputs": [
+      "experiment"
+    ],
+    "procedure": "对照输入、划分、调参预算、指标及适配方式",
+    "failure_condition": "关键比较条件不一致且无说明",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R07-04",
+    "module": "R07",
+    "name": "验证覆盖",
+    "role": "E04",
+    "gate": "T3",
+    "required_inputs": [
+      "experiment"
+    ],
+    "procedure": "核对消融、参数敏感性、泛化、鲁棒性等是否支撑实际主张",
+    "failure_condition": "关键主张缺少能区分其原因的对照",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R08-01",
+    "module": "R08",
+    "name": "数值复算",
+    "role": "E04",
+    "gate": "T3",
+    "required_inputs": [
+      "experiment"
+    ],
+    "procedure": "从授权原始输出复算指标及聚合口径",
+    "failure_condition": "正文、表图与原始结果不一致",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R08-02",
+    "module": "R08",
+    "name": "统计不确定性",
+    "role": "E04",
+    "gate": "T3",
+    "required_inputs": [
+      "experiment"
+    ],
+    "procedure": "核对重复实验、种子、置信区间和显著性主张",
+    "failure_condition": "把随机波动误当作可靠差异",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R08-03",
+    "module": "R08",
+    "name": "失败案例",
+    "role": "E04",
+    "gate": "T3",
+    "required_inputs": [
+      "experiment"
+    ],
+    "procedure": "核对低分、反向迁移及负面结果是否真实披露",
+    "failure_condition": "选择性报告造成结论偏差",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R08-04",
+    "module": "R08",
+    "name": "结论边界",
+    "role": "E04",
+    "gate": "T3",
+    "required_inputs": [
+      "experiment"
+    ],
+    "procedure": "区分观察、解释、因果及普适性主张",
+    "failure_condition": "结论超出样本、任务、实验条件支持范围",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R09-01",
+    "module": "R09",
+    "name": "实现映射",
+    "role": "E05",
+    "gate": "T4",
+    "required_inputs": [
+      "code"
+    ],
+    "procedure": "把模型模块、公式和配置映射到具体文件或函数",
+    "failure_condition": "论文算法与执行实现不一致",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R09-02",
+    "module": "R09",
+    "name": "实验可追溯",
+    "role": "E05",
+    "gate": "T4",
+    "required_inputs": [
+      "code"
+    ],
+    "procedure": "核对数据版本、代码提交、参数、种子、执行日志和输出",
+    "failure_condition": "缺少关键复现材料或不能确定结果来源",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R09-03",
+    "module": "R09",
+    "name": "训练推理一致",
+    "role": "E05",
+    "gate": "T4",
+    "required_inputs": [
+      "code"
+    ],
+    "procedure": "核查训练专用信息、模型选择、评估与部署接口",
+    "failure_condition": "推理使用训练阶段才可用的真实标签或信息",
+    "severity": "S0",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R09-04",
+    "module": "R09",
+    "name": "复现验证",
+    "role": "E05",
+    "gate": "T4",
+    "required_inputs": [
+      "code"
+    ],
+    "procedure": "在授权且安全的条件下复算小样本或读取已存在执行证据",
+    "failure_condition": "已确认复现结果与报告存在实质冲突",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R10-01",
+    "module": "R10",
+    "name": "架构映射",
+    "role": "E05",
+    "gate": "T4",
+    "required_inputs": [
+      "system"
+    ],
+    "procedure": "将前文方法对应到系统模块及数据接口",
+    "failure_condition": "原型未集成声称的核心算法",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R10-02",
+    "module": "R10",
+    "name": "运行条件",
+    "role": "E05",
+    "gate": "T4",
+    "required_inputs": [
+      "system"
+    ],
+    "procedure": "区分模拟、离线回放、连续输入、真实部署",
+    "failure_condition": "将离线样本验证描述为实时部署",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R10-03",
+    "module": "R10",
+    "name": "功能验证",
+    "role": "E05",
+    "gate": "T4",
+    "required_inputs": [
+      "system"
+    ],
+    "procedure": "追踪真实输入、日志与对应输出，按功能核查",
+    "failure_condition": "截图替代了关键功能有效性证据",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R10-04",
+    "module": "R10",
+    "name": "性能范围",
+    "role": "E05",
+    "gate": "T4",
+    "required_inputs": [
+      "system"
+    ],
+    "procedure": "检查计时起止、硬件、吞吐单位、负载及资源记录",
+    "failure_condition": "系统性能主张超出已测条件",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R11-01",
+    "module": "R11",
+    "name": "任务与功能",
+    "role": "E06",
+    "gate": "M/Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "按段节提问并标注主要功能；有V2时读取本地F01–F14注册表",
+    "failure_condition": "段落未完成当前任务或内容位置失当",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R11-02",
+    "module": "R11",
+    "name": "概念与主题推进",
+    "role": "E06",
+    "gate": "M/Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "绘制概念层级、段落主题链，逐段检查上下文衔接",
+    "failure_condition": "概念跳跃、主题漂移或信息无增量",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R11-03",
+    "module": "R11",
+    "name": "论证深度",
+    "role": "E06",
+    "gate": "M/Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "检查例证、推论、机制分析及支持关系，区分现象和解释",
+    "failure_condition": "只有罗列或未经论证的结论",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R11-04",
+    "module": "R11",
+    "name": "构成与收束",
+    "role": "E06",
+    "gate": "M/Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "按功能比较篇幅及图表公式用途，检查段落落点与下游输入",
+    "failure_condition": "材料选择、篇幅或段落收束损害论证",
+    "severity": "S3",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R12-01",
+    "module": "R12",
+    "name": "术语统一",
+    "role": "E06",
+    "gate": "Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "核查自定义术语、缩写、译名及指代",
+    "failure_condition": "同一概念命名不一致或概念混用",
+    "severity": "S3",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R12-02",
+    "module": "R12",
+    "name": "句法与表达",
+    "role": "E06",
+    "gate": "Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "按句检查歧义、修饰范围、冗长及空泛表达",
+    "failure_condition": "表述导致事实或推理不清",
+    "severity": "S3",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R12-03",
+    "module": "R12",
+    "name": "语体匹配",
+    "role": "E06",
+    "gate": "Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "按段落功能与授权参考语体比较，不复制原句",
+    "failure_condition": "口语化、套话或表达风格不适应学术任务",
+    "severity": "S3",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R12-04",
+    "module": "R12",
+    "name": "信息负载",
+    "role": "E06",
+    "gate": "Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "检查重复、句段长短与阅读节奏，保留必要细节",
+    "failure_condition": "重复表述或过多信息影响理解",
+    "severity": "S4",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R13-01",
+    "module": "R13",
+    "name": "图文对应",
+    "role": "E07",
+    "gate": "M/Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "以实际排印页面对照图题、正文和图内信息",
+    "failure_condition": "框架图结构或实验图数值与正文矛盾",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R13-02",
+    "module": "R13",
+    "name": "视觉表达",
+    "role": "E07",
+    "gate": "M/Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "检查最终尺寸下的文字、箭头、图例、线型和对齐",
+    "failure_condition": "必要信息无法辨认或图示容易误导",
+    "severity": "S3",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R13-03",
+    "module": "R13",
+    "name": "图表必要性",
+    "role": "E07",
+    "gate": "M/Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "按论证功能检查图表、算法、公式与正文分工",
+    "failure_condition": "缺少关键解释载体或重复呈现",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R13-04",
+    "module": "R13",
+    "name": "数据与单位",
+    "role": "E07",
+    "gate": "M/Q",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "核对图轴、分母、单位、颜色、误差线及来源",
+    "failure_condition": "图表数据来源不明或口径不一致",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R14-01",
+    "module": "R14",
+    "name": "文献存在性",
+    "role": "E07",
+    "gate": "T5",
+    "required_inputs": [
+      "literature"
+    ],
+    "procedure": "用出版方、DOI或可靠数据库核验书目信息",
+    "failure_condition": "确认引用不存在或严重错误",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R14-02",
+    "module": "R14",
+    "name": "文献支持范围",
+    "role": "E07",
+    "gate": "T5",
+    "required_inputs": [
+      "literature"
+    ],
+    "procedure": "阅读支持段落，对照引用处的具体主张、任务和适用条件",
+    "failure_condition": "文献不能支持对应主张",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R14-03",
+    "module": "R14",
+    "name": "综述覆盖",
+    "role": "E07",
+    "gate": "T5",
+    "required_inputs": [
+      "literature"
+    ],
+    "procedure": "依据明确检索策略、年份和研究范围比较关键工作",
+    "failure_condition": "遗漏实质相关研究导致错误判断",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R14-04",
+    "module": "R14",
+    "name": "来源与原创性",
+    "role": "E07",
+    "gate": "T5",
+    "required_inputs": [
+      "literature"
+    ],
+    "procedure": "检查引用、图表许可、成果复用及适用学校规范",
+    "failure_condition": "有明确证据的未授权复用或学术不端；相似度仅作线索",
+    "severity": "S0",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R15-01",
+    "module": "R15",
+    "name": "摘要总结对照",
+    "role": "E07",
+    "gate": "T6",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "逐项比较中英文摘要、贡献、方法、结果和结论",
+    "failure_condition": "关键指标、方法或范围跨章节不一致",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R15-02",
+    "module": "R15",
+    "name": "引用与编号",
+    "role": "E07",
+    "gate": "T6",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "检查标签、交叉引用、目录、图表公式号及参考文献",
+    "failure_condition": "编号错误、悬空引用或重复标签",
+    "severity": "S3",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R15-03",
+    "module": "R15",
+    "name": "正式版式",
+    "role": "E07",
+    "gate": "T6",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "根据有效学校规范检查封面、页眉、分页、盲审匿名要求",
+    "failure_condition": "违反适用的正式提交规范",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R15-04",
+    "module": "R15",
+    "name": "版本一致",
+    "role": "E07",
+    "gate": "T6",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "核对PDF、TeX源稿、图表与结果产物版本",
+    "failure_condition": "不同版本材料混用影响评审判断",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R16-01",
+    "module": "R16",
+    "name": "覆盖与裁决",
+    "role": "E09",
+    "gate": "T6",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "逐规则记录通过、问题、不适用、阻断；对冲突意见回查证据",
+    "failure_condition": "未审内容被标为通过或未决争议被隐去",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R16-02",
+    "module": "R16",
+    "name": "反方评审",
+    "role": "E09",
+    "gate": "T6",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "独立提出反例、替代解释与局限，区分疑点与确认缺陷",
+    "failure_condition": "主要贡献未受到实质性挑战",
+    "severity": "S2",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R16-03",
+    "module": "R16",
+    "name": "模拟评阅",
+    "role": "E09",
+    "gate": "T6",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "使用校方量规或明确标注的建议量规，单列阻断项",
+    "failure_condition": "以综合分抵消关键缺陷或冒充官方评阅",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  },
+  {
+    "id": "R16-04",
+    "module": "R16",
+    "name": "独立复审",
+    "role": "E09",
+    "gate": "T6",
+    "required_inputs": [
+      "manuscript"
+    ],
+    "procedure": "冻结修改前后版本，重新执行相关规则及连带检查",
+    "failure_condition": "仅依据作者修改说明关闭问题",
+    "severity": "S1",
+    "missing_evidence": "BLOCKED"
+  }
+]

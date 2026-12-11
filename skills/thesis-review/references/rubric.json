@@ -1,0 +1,39 @@
+{
+  "status": "advisory_not_institutional",
+  "dimensions": [
+    {
+      "name": "选题与意义",
+      "weight": 8
+    },
+    {
+      "name": "研究现状",
+      "weight": 8
+    },
+    {
+      "name": "创新性",
+      "weight": 18
+    },
+    {
+      "name": "理论方法",
+      "weight": 18
+    },
+    {
+      "name": "实验分析",
+      "weight": 18
+    },
+    {
+      "name": "完整性",
+      "weight": 10
+    },
+    {
+      "name": "科研严谨性",
+      "weight": 10
+    },
+    {
+      "name": "写作规范",
+      "weight": 10
+    }
+  ],
+  "no_score_when_evidence_missing": true,
+  "note": "只允许模拟分项评价；缺证不得补分或自动估计通过率。"
+}

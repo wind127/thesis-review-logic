@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Thesis review record v0.1.0",
+  "type": "object",
+  "required": ["manifest_sha256", "review_mode", "scope_note", "decisions", "issues"],
+  "properties": {
+    "manifest_sha256": {"type":"string", "pattern":"^[a-f0-9]{64}$"},
+    "review_mode": {"enum":["not_started", "single-agent", "multi-agent", "human-assisted"]},
+    "scope_note": {"type":"string"},
+    "decisions": {"type":"array", "items": {"$ref":"#/$defs/decision"}},
+    "issues": {"type":"array", "items":{"$ref":"#/$defs/issue"}}
+  },
+  "$defs": {
+    "evidence": {
+      "type":"object", "required":["path","locator","excerpt","kind"],
+      "properties": {
+        "path":{"type":"string","minLength":1},"locator":{"type":"string","minLength":1},
+        "excerpt":{"type":"string","minLength":1},"kind":{"enum":["text","artifact"]}
+      }
+    },
+    "decision": {
+      "type":"object","required":["rule_id","status","reason","evidence","issue_ids"],
+      "properties": {
+        "rule_id":{"type":"string","pattern":"^R(0[1-9]|1[0-6])-(0[1-4])$"},
+        "status":{"enum":["PENDING","PASS","ISSUE","BLOCKED","NA"]},"reason":{"type":"string"},
+        "evidence":{"type":"array","items":{"$ref":"#/$defs/evidence"}},"issue_ids":{"type":"array","items":{"type":"string"},"uniqueItems":true}
+      }
+    },
+    "issue": {
+      "type":"object","required":["id","rule_id","severity","title","location","description","impact","recommendation","retest","evidence","state"],
+      "properties": {
+        "id":{"type":"string","pattern":"^I-[0-9]{3,}$"},"rule_id":{"type":"string"},"severity":{"enum":["S0","S1","S2","S3","S4"]},
+        "title":{"type":"string","minLength":1},"location":{"type":"string","minLength":1},"description":{"type":"string","minLength":1},
+        "impact":{"type":"string","minLength":1},"recommendation":{"type":"string","minLength":1},"retest":{"type":"string","minLength":1},
+        "evidence":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/evidence"}},"state":{"enum":["OPEN","DISPUTED"]}
+      }
+    }
+  }
+}
