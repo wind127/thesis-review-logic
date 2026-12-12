@@ -140,6 +140,16 @@ class BenchmarkTests(unittest.TestCase):
         report = bench.evaluate([self.save('a', self.fixture('A')), self.save('b', self.fixture('B'))])
         self.assertEqual(report['case_changes']['unchanged'], 24)
 
+    def test_whitespace_only_protocol_change_and_nested_duplicate_fields(self):
+        first = self.save('base', self.fixture('protocol'))
+        second = self.save('second', self.fixture(' protocol '))
+        with self.assertRaises(ValueError):
+            bench.evaluate([first, second])
+        data = json.dumps(self.fixture('other')).replace('"status":', '"status":"PASS","status":', 1)
+        second.write_text(data, encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Duplicate'):
+            bench.evaluate([first, second])
+
     def test_compare_cli_on_fixed_responses(self):
         baseline = self.fixture('fixed-negative')
         for row in baseline['results']:

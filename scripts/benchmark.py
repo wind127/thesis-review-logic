@@ -24,6 +24,13 @@ def text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError('Duplicate JSON field in submission')
+    return obj
+
+
 def indexed(rows):
     if not isinstance(rows, list) or not rows:
         raise ValueError('Expected a non-empty array')
@@ -130,7 +137,8 @@ def score(submission, cases, key):
         'located': counts['located'], 'location_accuracy': ratio(counts['located'], hits),
         'located_recall': ratio(counts['located'], hits + misses),
     }
-    return dict(model=submission['model'], protocol=submission['protocol'], metrics=metrics, diagnostics=diagnostics)
+    return dict(model=submission['model'].strip(), protocol=submission['protocol'].strip(),
+                metrics=metrics, diagnostics=diagnostics)
 
 
 def compare_cases(cases, key, baseline, candidate):
@@ -168,7 +176,7 @@ def compare_cases(cases, key, baseline, candidate):
 def evaluate(paths):
     cases = load_cases()
     key = load_key(cases)
-    runs = [score(json.loads(read(path)), cases, key) for path in paths]
+    runs = [score(json.loads(read(path), object_pairs_hook=unique_fields), cases, key) for path in paths]
     result = dict(scope='synthetic-regression-only', cases_sha256=fingerprint(cases),
                   key_sha256=fingerprint(key), case_count=len(cases), runs=runs)
     if len(runs) == 2:
