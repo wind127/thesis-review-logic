@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -21,7 +22,8 @@ def fingerprint(value):
 
 
 def text(value):
-    return isinstance(value, str) and bool(value.strip())
+    return isinstance(value, str) and any(
+        not char.isspace() and unicodedata.category(char) not in ('Cc', 'Cf') for char in value)
 
 
 def unique_fields(pairs):
@@ -103,6 +105,7 @@ def score(submission, cases, key):
         raise ValueError('Expected one result per case, with no extra IDs')
     counts = Counter()
     diagnostics = []
+    rules = {}
     for case_id, case in cases.items():
         row, truth = rows[case_id], key[case_id]
         status, lines = row.get('status'), row.get('lines')
@@ -110,6 +113,10 @@ def score(submission, cases, key):
                 or not valid_lines(lines, len(case['lines'])) or bool(lines) != (status == 'ISSUE')):
             raise ValueError(f'Invalid decision, rationale or evidence: {case_id}')
         positive = bool(truth['lines'])
+        rule = rules.setdefault(truth['rule_id'], dict(positive=[], control=[], failed=[]))
+        rule['positive' if positive else 'control'].append(case_id)
+        if status != ('ISSUE' if positive else 'PASS') or sorted(lines) != truth['lines']:
+            rule['failed'].append(case_id)
         if status == 'BLOCKED':
             counts['blocked'] += 1
         if status == 'ISSUE':
@@ -137,8 +144,12 @@ def score(submission, cases, key):
         'located': counts['located'], 'location_accuracy': ratio(counts['located'], hits),
         'located_recall': ratio(counts['located'], hits + misses),
     }
+    paired = [rule for rule in rules.values() if rule['positive'] and rule['control']]
+    metrics['paired_pass'] = sum(not rule['failed'] for rule in paired)
+    metrics['paired_total'] = len(paired)
+    metrics['paired_accuracy'] = ratio(metrics['paired_pass'], len(paired))
     return dict(model=submission['model'].strip(), protocol=submission['protocol'].strip(),
-                metrics=metrics, diagnostics=diagnostics)
+                metrics=metrics, diagnostics=diagnostics, rules=rules)
 
 
 def compare_cases(cases, key, baseline, candidate):

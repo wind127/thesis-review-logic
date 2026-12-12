@@ -84,6 +84,8 @@ class BenchmarkTests(unittest.TestCase):
         metrics = self.grade(submission)['metrics']
         self.assertEqual(metrics['fn'], 12)
         self.assertEqual(metrics['blocked_control'], 12)
+        self.assertEqual(metrics['paired_total'], 12)
+        self.assertEqual(metrics['paired_pass'], 0)
         self.assertEqual(metrics['tn'], 0)
         self.assertEqual(metrics['coverage'], 0)
         self.assertEqual(metrics['f1'], 0)

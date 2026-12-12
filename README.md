@@ -10,6 +10,10 @@
 
 [离线评测与复跑方法](evals/QUALITY.md)覆盖双答卷合法比较，使用合成样例。
 
+## 同一规则的正反例一起看
+
+运行原有的 `scripts/benchmark.py` 评分流程，查看每次运行的 `rules` 和 `metrics.paired_accuracy`。只有同一规则的缺陷样本都报对行号、对照样本都明确通过，该规则才计入 `paired_pass`。缺一侧的规则不进入 `paired_total`。定位错行和暂缓判断都能从 `failed` 回查。合成题成绩仅用于诊断。
+
 ## Quick start
 
 需要 Python 3.10+。仅使用标准库；不需要 API Key。不需要安装第三方框架。
