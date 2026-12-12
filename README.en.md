@@ -10,3 +10,5 @@ python scripts/review.py prepare --project . --config config/project.example.jso
 ```
 
 Open [SKILL.md](skills/thesis-review/SKILL.md) with your agent. Fill `review.json` against the frozen sources, then run `validate` and `report` as documented in [usage](docs/usage.md). Missing evidence stays blocked. No confidential thesis content is included. MIT for original code and documentation only.
+
+For an offline diagnostic, run `python scripts/benchmark.py prepare --out review-runs/packet-01`. The packet contains 24 synthetic snippets and a blank response form, not the key. The [scoring guide](docs/benchmark.md) explains matching, abstention and evidence-line checks. These controls test the workflow, not real thesis-review accuracy.

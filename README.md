@@ -48,6 +48,12 @@ python scripts/review.py report --run review-runs/demo --project .
 - **可选写作逻辑适配**：本地提供写作逻辑 V2.0 压缩包即可提取功能/关系注册表元数据和源规则指纹；不重新分发私人语料，也不把历史样本当作已验收金标准。
 - **多角色协议**：支持 Agent 的独立上下文/子任务；若运行环境不支持，不宣称真正并行或独立多模型评审。
 
+## 如何比较两种评审方式
+
+运行 `python -X utf8 scripts/benchmark.py prepare --out review-runs/packet-01`，生成不含答案的 24 个合成片段及空白答卷。将同一批题分别交给直接评审和带规则评审，再用 `score` 比较检出、误报、漏报和证据位置。[操作说明和指标口径](docs/benchmark.md)
+
+这是 12 条规则的程序回归样例，不是完整规则库的独立留出评测。工具不调用模型，不判定论文能否通过送审。
+
 ## 仓库结构
 
 ```
@@ -55,8 +61,10 @@ AGENTS.md
 skills/thesis-review/   # 入口、规则、角色、执行契约
 config/                # 公开示例配置
 scripts/review.py       # 版本冻结、LaTeX 候选索引、校验、报告、V2 适配
+scripts/benchmark.py    # 合成题包生成、单次评分、双方案比较
 schemas/               # 评审数据格式
 examples/synthetic/    # 人工构造的非真实研究样例
+examples/benchmark/    # 对照片段和独立答案；不要将整个目录交给评审端
 tests/                 # 机器结构与回归测试
 docs/                  # 设计、来源、使用、评测计划
 ```

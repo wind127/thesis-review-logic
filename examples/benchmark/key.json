@@ -1,0 +1,14 @@
+[
+  {"rule_id":"R06-01","issue":"M47","control":"K28","lines":[1,3],"reason":"同一作用域中 n 已指训练集样本数，测试集的符号是 m。"},
+  {"rule_id":"R06-02","issue":"P61","control":"A38","lines":[2,3],"reason":"AB 的内维为 5 和 4，不能相乘；B 转置后内维相等。"},
+  {"rule_id":"R06-03","issue":"F72","control":"T51","lines":[1,2],"reason":"允许 x=0 时倒数未定义。"},
+  {"rule_id":"R07-02","issue":"B93","control":"N14","lines":[1,3],"reason":"受试者跨训练和测试集合，不能检验对未见受试者的泛化。"},
+  {"rule_id":"R07-03","issue":"R39","control":"C75","lines":[2,3],"reason":"搜索次数为 100 和 10，与等预算声明矛盾。"},
+  {"rule_id":"R08-01","issue":"U82","control":"E27","lines":[1,2],"reason":"60 除以 80 为 75%，并非 80%。"},
+  {"rule_id":"R08-04","issue":"J53","control":"V12","lines":[1,3],"reason":"单站夏季数据不能外推至全国所有站点和季节。"},
+  {"rule_id":"R13-01","issue":"D65","control":"S86","lines":[1,2],"reason":"图 2 中提取与归一化的先后顺序和正文相反。"},
+  {"rule_id":"R13-04","issue":"L24","control":"G91","lines":[2,3],"reason":"250 毫秒等于 0.25 秒，图中单位换算错误。"},
+  {"rule_id":"R14-02","issue":"H19","control":"Q56","lines":[1,3],"reason":"文献甲只支持相关关系，引用却将其解释为因果证明。"},
+  {"rule_id":"R15-01","issue":"X74","control":"W32","lines":[1,2],"reason":"同一指标在摘要和结论中分别为 0.89 和 0.86。"},
+  {"rule_id":"R15-02","issue":"Y46","control":"Z83","lines":[2,3],"reason":"本章不存在表 3，样本分布为表 2。"}
+]
