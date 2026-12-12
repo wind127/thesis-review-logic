@@ -50,6 +50,10 @@ python -X utf8 scripts/benchmark.py score review-runs/direct.json --compare revi
 
 分母为零返回 `null`，相关差值也为 `null`。行序不影响定位，多引或少引均不算精确。按片段命中不能替代对缺陷性质、理由和证据支持关系的人工复核；不得将这里的指标宣称为真实审稿准确率。
 
+## 总分相同时如何定位退步
+
+双答卷的 `case_changes` 按题号匹配。先查 `regressed` 中从正确变成错判、弃答或定位错误的题，再看 `fixed` 中恢复正确的题。两份都有问题但错误类型、作答状态或证据行集合发生变化的题单列在 `changed_error`。其余数量记作 `unchanged`。四类合计应等于题数。用题号和规则号查两份 `diagnostics` 复核原始行号，理由文字本身不计分。
+
 ## 后续独立评测（尚未进行）
 
 Keep a calibration split and independent frozen test split. Start with synthetic known defects and correct controls; later include only authorized, anonymized real examples. Compare four protocols using the same inputs, available tools and human-labeled issue definitions: direct model review, one generic reviewer Skill, V2 writing review, and integrated review. Match issue IDs by underlying defect rather than wording. Report precision, recall, F1, severity agreement, location accuracy, evidence validity, false-positive rate, cost and consistency over repeated runs; include failure and uncertainty. Record model/version, prompts, rule hashes and random settings. Use independent human adjudication; never evaluate on the same defects used to tune rules and claim held-out accuracy. Existing tests check only program behavior, not research-review effectiveness.

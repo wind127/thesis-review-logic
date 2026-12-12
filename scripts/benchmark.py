@@ -133,6 +133,38 @@ def score(submission, cases, key):
     return dict(model=submission['model'], protocol=submission['protocol'], metrics=metrics, diagnostics=diagnostics)
 
 
+def compare_cases(cases, key, baseline, candidate):
+    """Compare decisions by stable case ID, independent of submission order."""
+    before = {row['id']: row for row in baseline['diagnostics']}
+    after = {row['id']: row for row in candidate['diagnostics']}
+    changes = dict(fixed=[], regressed=[], changed_error=[], unchanged=0)
+    for case_id in cases:
+        old, new = before.get(case_id), after.get(case_id)
+        if old and new:
+            # A different order of the same citations is still the same error.
+            if (old['error'] == new['error'] and old['status'] == new['status']
+                    and sorted(old['reported_lines']) == sorted(new['reported_lines'])):
+                changes['unchanged'] += 1
+                continue
+            group = 'changed_error'
+        elif old:
+            group = 'fixed'
+        elif new:
+            group = 'regressed'
+        else:
+            changes['unchanged'] += 1
+            continue
+        truth = key[case_id]
+        expected = 'ISSUE' if truth['lines'] else 'PASS'
+        changes[group].append(dict(
+            id=case_id, rule_id=truth['rule_id'],
+            before=old['error'] if old else 'correct', after=new['error'] if new else 'correct',
+            baseline_status=old['status'] if old else expected,
+            candidate_status=new['status'] if new else expected,
+        ))
+    return changes
+
+
 def evaluate(paths):
     cases = load_cases()
     key = load_key(cases)
@@ -148,6 +180,7 @@ def evaluate(paths):
             after = candidate['metrics'][name]
             delta[name] = after - before if None not in (before, after) else None
         result['candidate_minus_baseline'] = delta
+        result['case_changes'] = compare_cases(cases, key, baseline, candidate)
     return result
 
 

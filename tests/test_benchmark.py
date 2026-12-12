@@ -113,6 +113,33 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             bench.evaluate([first, other])
 
+    def test_equal_scores_do_not_hide_new_evidence_regressions(self):
+        baseline, candidate = self.fixture('A'), self.fixture('B')
+        positive = [row['id'] for row in baseline['results'] if row['lines']]
+        for run, case_id in [(baseline, positive[0]), (candidate, positive[1])]:
+            bench.indexed(run['results'])[case_id].update(status='PASS', lines=[])
+        candidate['results'].reverse()
+        report = bench.evaluate([self.save('a', baseline), self.save('b', candidate)])
+        self.assertEqual(report['candidate_minus_baseline']['tp'], 0)
+        change = report['case_changes']
+        self.assertEqual([r['id'] for r in change['fixed']], positive[:1])
+        self.assertEqual([r['id'] for r in change['regressed']], positive[1:2])
+        self.assertEqual(change['unchanged'], 22)
+
+    def test_new_error_type_kept_separate_from_fixes(self):
+        a, b = self.fixture('A'), self.fixture('B')
+        bench.indexed(a['results'])['P61']['lines'] = [1, 2, 3]
+        bench.indexed(b['results'])['P61'].update(status='BLOCKED', lines=[])
+        changes = bench.evaluate([self.save('a', a), self.save('b', b)])['case_changes']
+        self.assertFalse(changes['fixed'] or changes['regressed'])
+        changed, = changes['changed_error']
+        self.assertEqual((changed['before'], changed['after']), ('location', 'fn'))
+        self.assertEqual(changed['candidate_status'], 'BLOCKED')
+
+    def test_two_perfect_runs_have_no_diagnostics(self):
+        report = bench.evaluate([self.save('a', self.fixture('A')), self.save('b', self.fixture('B'))])
+        self.assertEqual(report['case_changes']['unchanged'], 24)
+
     def test_compare_cli_on_fixed_responses(self):
         baseline = self.fixture('fixed-negative')
         for row in baseline['results']:
