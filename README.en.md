@@ -1,14 +1,24 @@
 # Thesis Review Logic
 
-[简体中文](README.md) · [Review rules](skills/thesis-review/references/rules.json) · [Usage](docs/usage.md) · [MIT](LICENSE)
+**The report passed validation. Why are 38 checks still pending and 26 blocked?**
 
-**Did the reviewer check the experiments, or were the logs missing?** This Agent Skill and local CLI tie each decision to a thesis version and a source location. The report separates checks that still need a reviewer from those that need more evidence.
+For graduate students and reviewers who need to know what a review actually covered. The local CLI records the exact draft under review. The Agent Skill ties each finding to a source location and a way to check the revision.
+
+[简体中文](README.md) · [Run the demo](#reproduce-this-report) · [Review rules](skills/thesis-review/references/rules.json) · [Usage](docs/usage.md) · [MIT](LICENSE)
 
 [![The synthetic example starts with 38 checks pending and 26 blocked by missing inputs. None has passed.](docs/images/coverage-en.svg)](examples/synthetic/)
 
+The [sample configuration](config/project.example.json) lists one invented LaTeX manuscript and no experiment logs, prior work or institutional rules. The record is valid before anyone has assessed the thesis.
+
 ## Reproduce this report
 
-The [sample configuration](config/project.example.json) lists one invented LaTeX manuscript and no experiment logs, prior work or institutional rules. Use Python 3.10+ and Git. The CLI needs no model, API key or external package. Choose a new output directory for each run.
+**One-step setup prompt** for a coding agent with local terminal access
+
+```text
+In a new folder, run the https://github.com/wind127/thesis-review-logic demo and show the report path and pending/blocked counts.
+```
+
+**Manual setup** requires Git and Python 3.10+. No model, API key or external package is needed. Choose a new output folder for each run.
 
 ```bash
 git clone https://github.com/wind127/thesis-review-logic.git
@@ -18,7 +28,7 @@ python scripts/review.py validate --run review-runs/demo --project .
 python scripts/review.py report --run review-runs/demo --project .
 ```
 
-Read `coverage.json` and `report.md` inside `review-runs/demo`. The initial record passes the format checks while all 64 academic checks remain open. In `inventory.json`, look for `sec:missing` and compare it with line 4 of the [synthetic source](examples/synthetic/thesis.tex). The index is a lead for review.
+Inside `review-runs/demo/`, check that `coverage.json` lists 38 pending and 26 blocked checks. Open `report.md` to see what remains. Search `inventory.json` for `sec:missing` and compare it with line 4 of the [synthetic source](examples/synthetic/thesis.tex). The index gives you a lead to investigate.
 
 ## Review a draft
 

@@ -1,16 +1,24 @@
-# Thesis Review Logic
+# Thesis Review Logic · 论文评审证据核查
 
-**评审意见写着“未发现问题”。实验核过了吗，还是根本没拿到日志？** 这套面向工科硕士论文的 Agent Skill 和 Python 工具会把每条意见关联到稿件版本、证据位置和复查办法，单独列出缺材料的检查项。
+**64 项检查，报告格式校验通过。为什么还有 38 项待审、26 项缺材料？**
 
-[English](README.en.md) · [试跑合成示例](#quick-start) · [查看规则库](skills/thesis-review/references/rules.json) · [使用指南](docs/usage.md) · [实施方案](docs/architecture.md) · [来源与许可](docs/provenance.md)
+工科研究生和评阅人可以用本地 Python 工具固定稿件版本，用 Agent Skill 逐条记录证据和复查办法。打开报告就能分清哪些项目还没人审，哪些因为缺实验日志等材料暂时无法判断。
+
+[English](README.en.md) · [一键试跑](#quick-start) · [查看规则库](skills/thesis-review/references/rules.json) · [使用指南](docs/usage.md) · [实施方案](docs/architecture.md) · [来源与许可](docs/provenance.md)
 
 [![初始覆盖报告。合成稿共 64 项检查，38 项等待评审，26 项因缺少材料受阻，尚无学术结论。](docs/images/coverage.svg)](config/project.example.json)
 
-[合成示例](examples/synthetic/)只交了一份 LaTeX 稿，没有实验记录、文献和学校规范。图中每格代表一条规则，按状态汇总。**38 条待审，26 条缺材料，已通过 0 条。** 即便文件格式校验成功，也看不出论文能否通过送审。
+[合成示例](examples/synthetic/)只交了一份 LaTeX 稿，没有实验记录、文献和学校规范。图中每格代表一条规则。文件格式校验通过时，学术评审还没开始。
 
 ## Quick start
 
-用 Git 和 Python 3.10+ 即可复现上图。示例只用标准库，无需 API 密钥。每次试跑请用新目录。
+**一键部署 Prompt**　发给能在本机执行命令的 AI 助手。
+
+```text
+将 https://github.com/wind127/thesis-review-logic 克隆到新目录，只跑合成示例，核对待审和缺材料的项数，给我报告路径。
+```
+
+**手动试跑**　需要 Git 和 Python 3.10+，只用标准库，无需模型或 API 密钥。每轮使用新输出目录。
 
 ```bash
 git clone https://github.com/wind127/thesis-review-logic.git
@@ -20,7 +28,15 @@ python scripts/review.py validate --run review-runs/demo --project .
 python scripts/review.py report --run review-runs/demo --project .
 ```
 
-打开 `review-runs/demo/coverage.json` 核对数字，再看 `report.md` 里的未完成项。`inventory.json` 还会列出示例第 4 行的 `sec:missing` 引用，需回到[源码](examples/synthetic/thesis.tex)确认。索引只提供线索，CLI 不会修改论文或自动评分。
+打开 `review-runs/demo/`，用这三份文件核对结果。
+
+| 文件 | 先看哪里 |
+|---|---|
+| `coverage.json` | `PENDING` 为 38、`BLOCKED` 为 26，`academic_acceptance` 仍为 `NOT_DETERMINED`。 |
+| `report.md` | 哪些检查还需要评阅人，哪些缺少材料。 |
+| `inventory.json` | 搜索 `sec:missing`，回到[示例源码](examples/synthetic/thesis.tex)第 4 行核对。索引只提供线索。 |
+
+CLI 不改论文，也不自动评分。
 
 ## 评审自己的论文
 
