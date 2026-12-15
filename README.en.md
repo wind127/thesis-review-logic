@@ -4,35 +4,61 @@
 
 For graduate students and reviewers who need to know what a review actually covered. The local CLI records the exact draft under review. The Agent Skill ties each finding to a source location and a way to check the revision.
 
-[简体中文](README.md) · [Run the demo](#reproduce-this-report) · [Review rules](skills/thesis-review/references/rules.json) · [Usage](docs/usage.md) · [MIT](LICENSE)
+[简体中文](README.md) · [Set up your workspace](#set-up-your-workspace) · [Review rules](skills/thesis-review/references/rules.json) · [Usage](docs/usage.md) · [MIT](LICENSE)
 
 [![The synthetic example starts with 38 checks pending and 26 blocked by missing inputs. None has passed.](docs/images/coverage-en.svg)](examples/synthetic/)
 
 The [sample configuration](config/project.example.json) lists one invented LaTeX manuscript and no experiment logs, prior work or institutional rules. The record is valid before anyone has assessed the thesis.
 
-## Reproduce this report
+## Set up your workspace
 
 **One-step setup prompt** for a coding agent with local terminal access
 
 ```text
-In a new folder, run the https://github.com/wind127/thesis-review-logic demo and show the report path and pending/blocked counts.
+Use https://github.com/wind127/thesis-review-logic to set up and verify a private CLI and Skill workspace, asking only for missing settings.
 ```
 
-**Manual setup** requires Git and Python 3.10+. No model, API key or external package is needed. Choose a new output folder for each run.
+Use Git and Python 3.10+ in a private local directory. The CLI needs no external package or API key. Keep existing configurations intact and choose fresh paths if either destination exists.
 
 ```bash
 git clone https://github.com/wind127/thesis-review-logic.git
 cd thesis-review-logic
+python scripts/review.py --help
+python -c "import shutil; shutil.copytree('skills/thesis-review', '../my-review/.agents/skills/thesis-review')"
+```
+
+Save the [configuration template](config/project.example.json) as `../my-review/project.json`. Use a working title such as “My thesis”, set `inputs.manuscript` to `["draft.pdf"]` and leave other input lists empty. Do not search for, read or upload a manuscript during setup.
+
+Check that the CLI lists `prepare`, `validate` and `report`, the installed Skill contains `SKILL.md` and `references/rules.json`, and the configuration parses without referring to sample data. Return both absolute paths. Open `my-review` in your agent. If discovery fails, point it directly at `.agents/skills/thesis-review/SKILL.md`.
+
+## Review a draft
+
+Place an authorized draft at `my-review/draft.pdf` or update the relative path in the configuration. Select additional files explicitly. Run this from the tool repository.
+
+```bash
+python scripts/review.py prepare --project ../my-review --config ../my-review/project.json --out ../my-review/run01
+```
+
+Give an authorized agent the tool repository path. Ask it to read [AGENTS.md](AGENTS.md) and [SKILL.md](skills/thesis-review/SKILL.md), check the frozen sources and complete `run01/review.json` without editing the manuscript. Then run these commands from the tool repository.
+
+```bash
+python scripts/review.py validate --project ../my-review --run ../my-review/run01
+python scripts/review.py report --project ../my-review --run ../my-review/run01
+```
+
+Check `report.md`, `issues.csv` and `coverage.json` inside `run01` before accepting any finding. Start a new run when sources change. See the [setup guide](docs/usage.md).
+
+## Reproduce this report
+
+Optionally run the synthetic example in a fresh output folder from the tool repository.
+
+```bash
 python scripts/review.py prepare --project . --config config/project.example.json --out review-runs/demo
 python scripts/review.py validate --run review-runs/demo --project .
 python scripts/review.py report --run review-runs/demo --project .
 ```
 
 Inside `review-runs/demo/`, check that `coverage.json` lists 38 pending and 26 blocked checks. Open `report.md` to see what remains. Search `inventory.json` for `sec:missing` and compare it with line 4 of the [synthetic source](examples/synthetic/thesis.tex). The index gives you a lead to investigate.
-
-## Review a draft
-
-Follow [the setup guide](docs/usage.md) to prepare a fresh run outside the repository with your own permitted inputs. Ask your agent to read [AGENTS.md](AGENTS.md) and [SKILL.md](skills/thesis-review/SKILL.md), check the frozen sources and fill `review.json`. Run `validate` and `report` against that project and run directory. Check the evidence in the report and `issues.csv` before accepting a finding.
 
 Version 0.1.0 includes 16 modules, 64 checks and nine reviewer roles. It targets graduate research, particularly Chinese engineering theses. The local adapter can inventory writing-logic metadata without redistributing the private corpus. The CLI neither calls a model nor edits the manuscript. A human must verify academic judgments. The rules have yet to undergo independent evaluation on held-out theses.
 

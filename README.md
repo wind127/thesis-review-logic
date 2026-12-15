@@ -4,7 +4,7 @@
 
 工科研究生和评阅人可以用本地 Python 工具固定稿件版本，用 Agent Skill 逐条记录证据和复查办法。打开报告就能分清哪些项目还没人审，哪些因为缺实验日志等材料暂时无法判断。
 
-[English](README.en.md) · [一键试跑](#quick-start) · [查看规则库](skills/thesis-review/references/rules.json) · [使用指南](docs/usage.md) · [实施方案](docs/architecture.md) · [来源与许可](docs/provenance.md)
+[English](README.en.md) · [一键部署](#quick-start) · [查看规则库](skills/thesis-review/references/rules.json) · [使用指南](docs/usage.md) · [实施方案](docs/architecture.md) · [来源与许可](docs/provenance.md)
 
 [![初始覆盖报告。合成稿共 64 项检查，38 项等待评审，26 项因缺少材料受阻，尚无学术结论。](docs/images/coverage.svg)](config/project.example.json)
 
@@ -15,14 +15,49 @@
 **一键部署 Prompt**　发给能在本机执行命令的 AI 助手。
 
 ```text
-将 https://github.com/wind127/thesis-review-logic 克隆到新目录，只跑合成示例，核对待审和缺材料的项数，给我报告路径。
+按 https://github.com/wind127/thesis-review-logic 的 README 配好 CLI 和私有评审工作区，验证 Skill，缺配置再问我，给我入口。
 ```
 
-**手动试跑**　需要 Git 和 Python 3.10+，只用标准库，无需模型或 API 密钥。每轮使用新输出目录。
+**安装与验收**　需要 Git 和 Python 3.10+，CLI 只用标准库，无需模型密钥。以下命令在本机私有目录运行。工具库与评审资料分开放，已有目录和配置保留，遇到同名目标请另选新目录。
 
 ```bash
 git clone https://github.com/wind127/thesis-review-logic.git
 cd thesis-review-logic
+python scripts/review.py --help
+python -c "import shutil; shutil.copytree('skills/thesis-review', '../my-review/.agents/skills/thesis-review')"
+```
+
+在新建的 `../my-review/` 中将[配置模板](config/project.example.json)另存为 `project.json`。标题可先填“我的论文”，把 `inputs.manuscript` 设成 `["draft.pdf"]`，其他类别先留空数组。部署时不搜索、读取或上传用户论文。
+
+确认帮助里有 `prepare`、`validate`、`report`，项目技能包含 `SKILL.md` 及 `references/rules.json`，配置可解析且不再指向示例。交付工具库和私有工作区的绝对路径。用支持 Agent Skills 的助手打开 `my-review`，若未自动识别，可直接指定 `.agents/skills/thesis-review/SKILL.md`。
+
+## 评审自己的论文
+
+1. 将获准评审的稿件放在 `my-review/draft.pdf`，或把配置中的文件名换成真实的相对路径。需要时再逐项指定日志、图表、代码或学校规范。只使用已明确授权的文件。
+2. 在工具库根目录运行以下命令，生成本轮材料清单和空白记录。
+
+```bash
+python scripts/review.py prepare --project ../my-review --config ../my-review/project.json --out ../my-review/run01
+```
+
+3. 把工具库的实际路径告知获准处理材料的助手，请它先读 [AGENTS.md](AGENTS.md) 和 [SKILL.md](skills/thesis-review/SKILL.md)，再执行下方指令。
+
+> 用 $thesis-review 核对 run01 的输入清单，再按 16 个模块逐项审查，填写 run01/review.json。每条判断标出原文位置和证据，缺少材料时写清还要补什么。不改论文。
+
+4. 在工具库根目录验证本轮记录、生成报告。
+
+```bash
+python scripts/review.py validate --project ../my-review --run ../my-review/run01
+python scripts/review.py report --project ../my-review --run ../my-review/run01
+```
+
+打开 `run01/report.md`、`issues.csv` 和 `coverage.json` 核查意见。校验成功只说明记录符合要求。源稿变化后请另建新一轮，详见[使用指南](docs/usage.md)。
+
+### 可选练习
+
+没有稿件时，可在工具库根目录单独生成上图的合成报告。每次选择新输出目录。
+
+```bash
 python scripts/review.py prepare --project . --config config/project.example.json --out review-runs/demo
 python scripts/review.py validate --run review-runs/demo --project .
 python scripts/review.py report --run review-runs/demo --project .
@@ -37,14 +72,6 @@ python scripts/review.py report --run review-runs/demo --project .
 | `inventory.json` | 搜索 `sec:missing`，回到[示例源码](examples/synthetic/thesis.tex)第 4 行核对。索引只提供线索。 |
 
 CLI 不改论文，也不自动评分。
-
-## 评审自己的论文
-
-1. 在仓库外的私有目录准备材料，复制[示例配置](config/project.example.json)，把 `inputs` 换成实际的 PDF、LaTeX、图表、实验日志、代码、引用原文和校方规范。按[使用指南](docs/usage.md)重新运行 `prepare`，将 `--project`、`--config`、`--out` 分别指向论文根目录、配置文件和新的评审目录。
-2. 在支持 Agent Skills 的工具中打开 [AGENTS.md](AGENTS.md) 和 [SKILL.md](skills/thesis-review/SKILL.md)。向获准读取这些材料的助手发出下面的指令。
-3. 由助手填写该轮的 `review.json`，再用同一个项目根目录和本轮目录运行 `validate` 和 `report`。核对 `report.md`、`issues.csv` 和 `coverage.json`。正文变更后另建一轮，逐条复核。
-
-> 使用 thesis-review Skill，先核对冻结的输入清单，再按 16 个模块逐项审查。每条判断标出原文位置和证据，缺少材料时写清还要补什么。只输出审查意见，不改论文。
 
 **v0.1.0 公开初版**提供 16 个模块、64 条规则和 9 类评审角色。Agent 负责语义审查，重要结论须由人核实。尚未用真实论文留出集做独立评测，不能替代学校盲审、导师指导或学术诚信检测。
 
