@@ -1,24 +1,24 @@
-# Thesis Review Logic · 论文评审证据核查
+# Thesis Review Logic
 
-**64 项检查，报告格式校验通过。为什么还有 38 项待审、26 项缺材料？**
+**The report passed validation. Why are 38 checks still pending and 26 blocked?**
 
-工科研究生和评阅人可以用本地 Python 工具固定稿件版本，用 Agent Skill 逐条记录证据和复查办法。打开报告就能分清哪些项目还没人审，哪些因为缺实验日志等材料暂时无法判断。
+[简体中文](README.zh-CN.md) · [Set up your workspace](#set-up-your-workspace) · [Review rules](skills/thesis-review/references/rules.json) · [Usage](docs/usage.md) · [MIT](LICENSE)
 
-[English](README.en.md) · [一键部署](#quick-start) · [查看规则库](skills/thesis-review/references/rules.json) · [使用指南](docs/usage.md) · [实施方案](docs/architecture.md) · [来源与许可](docs/provenance.md)
+For graduate students and reviewers who need to know what a review actually covered. The local CLI records the exact draft under review. The Agent Skill ties each finding to a source location and a way to check the revision.
 
-[![初始覆盖报告。合成稿共 64 项检查，38 项等待评审，26 项因缺少材料受阻，尚无学术结论。](docs/images/coverage.svg)](config/project.example.json)
+[![The synthetic example starts with 38 checks pending and 26 blocked by missing inputs. None has passed.](docs/images/coverage-en.svg)](examples/synthetic/)
 
-[合成示例](examples/synthetic/)只交了一份 LaTeX 稿，没有实验记录、文献和学校规范。图中每格代表一条规则。文件格式校验通过时，学术评审还没开始。
+The [sample configuration](config/project.example.json) lists one invented LaTeX manuscript and no experiment logs, prior work or institutional rules. The record is valid before anyone has assessed the thesis.
 
-## Quick start
+## Set up your workspace
 
-**一键部署 Prompt**　发给能在本机执行命令的 AI 助手。
+**One-step setup prompt** for a coding agent with local terminal access
 
 ```text
-按 https://github.com/wind127/thesis-review-logic 的 README 配好 CLI 和私有评审工作区，验证 Skill，缺配置再问我，给我入口。
+Use https://github.com/wind127/thesis-review-logic to set up and verify a private CLI and Skill workspace, asking only for missing settings.
 ```
 
-**安装与验收**　需要 Git 和 Python 3.10+，CLI 只用标准库，无需模型密钥。以下命令在本机私有目录运行。工具库与评审资料分开放，已有目录和配置保留，遇到同名目标请另选新目录。
+Use Git and Python 3.10+ in a private local directory. The CLI needs no external package or API key. Keep existing configurations intact and choose fresh paths if either destination exists.
 
 ```bash
 git clone https://github.com/wind127/thesis-review-logic.git
@@ -27,35 +27,30 @@ python scripts/review.py --help
 python -c "import shutil; shutil.copytree('skills/thesis-review', '../my-review/.agents/skills/thesis-review')"
 ```
 
-在新建的 `../my-review/` 中将[配置模板](config/project.example.json)另存为 `project.json`。标题可先填“我的论文”，把 `inputs.manuscript` 设成 `["draft.pdf"]`，其他类别先留空数组。部署时不搜索、读取或上传用户论文。
+Save the [configuration template](config/project.example.json) as `../my-review/project.json`. Use a working title such as “My thesis”, set `inputs.manuscript` to `["draft.pdf"]` and leave other input lists empty. Do not search for, read or upload a manuscript during setup.
 
-确认帮助里有 `prepare`、`validate`、`report`，项目技能包含 `SKILL.md` 及 `references/rules.json`，配置可解析且不再指向示例。交付工具库和私有工作区的绝对路径。用支持 Agent Skills 的助手打开 `my-review`，若未自动识别，可直接指定 `.agents/skills/thesis-review/SKILL.md`。
+Check that the CLI lists `prepare`, `validate` and `report`, the installed Skill contains `SKILL.md` and `references/rules.json`, and the configuration parses without referring to sample data. Return both absolute paths. Open `my-review` in your agent. If discovery fails, point it directly at `.agents/skills/thesis-review/SKILL.md`.
 
-## 评审自己的论文
+## Review a draft
 
-1. 将获准评审的稿件放在 `my-review/draft.pdf`，或把配置中的文件名换成真实的相对路径。需要时再逐项指定日志、图表、代码或学校规范。只使用已明确授权的文件。
-2. 在工具库根目录运行以下命令，生成本轮材料清单和空白记录。
+Place an authorized draft at `my-review/draft.pdf` or update the relative path in the configuration. Select additional files explicitly. Run this from the tool repository.
 
 ```bash
 python scripts/review.py prepare --project ../my-review --config ../my-review/project.json --out ../my-review/run01
 ```
 
-3. 把工具库的实际路径告知获准处理材料的助手，请它先读 [AGENTS.md](AGENTS.md) 和 [SKILL.md](skills/thesis-review/SKILL.md)，再执行下方指令。
-
-> 用 $thesis-review 核对 run01 的输入清单，再按 16 个模块逐项审查，填写 run01/review.json。每条判断标出原文位置和证据，缺少材料时写清还要补什么。不改论文。
-
-4. 在工具库根目录验证本轮记录、生成报告。
+Give an authorized agent the tool repository path. Ask it to read [AGENTS.md](AGENTS.md) and [SKILL.md](skills/thesis-review/SKILL.md), check the frozen sources and complete `run01/review.json` without editing the manuscript. Then run these commands from the tool repository.
 
 ```bash
 python scripts/review.py validate --project ../my-review --run ../my-review/run01
 python scripts/review.py report --project ../my-review --run ../my-review/run01
 ```
 
-打开 `run01/report.md`、`issues.csv` 和 `coverage.json` 核查意见。校验成功只说明记录符合要求。源稿变化后请另建新一轮，详见[使用指南](docs/usage.md)。
+Check `report.md`, `issues.csv` and `coverage.json` inside `run01` before accepting any finding. Start a new run when sources change. See the [setup guide](docs/usage.md).
 
-### 可选练习
+## Reproduce this report
 
-没有稿件时，可在工具库根目录单独生成上图的合成报告。每次选择新输出目录。
+Optionally run the synthetic example in a fresh output folder from the tool repository.
 
 ```bash
 python scripts/review.py prepare --project . --config config/project.example.json --out review-runs/demo
@@ -63,55 +58,10 @@ python scripts/review.py validate --run review-runs/demo --project .
 python scripts/review.py report --run review-runs/demo --project .
 ```
 
-打开 `review-runs/demo/`，用这三份文件核对结果。
+Inside `review-runs/demo/`, check that `coverage.json` lists 38 pending and 26 blocked checks. Open `report.md` to see what remains. Search `inventory.json` for `sec:missing` and compare it with line 4 of the [synthetic source](examples/synthetic/thesis.tex). The index gives you a lead to investigate.
 
-| 文件 | 先看哪里 |
-|---|---|
-| `coverage.json` | `PENDING` 为 38、`BLOCKED` 为 26，`academic_acceptance` 仍为 `NOT_DETERMINED`。 |
-| `report.md` | 哪些检查还需要评阅人，哪些缺少材料。 |
-| `inventory.json` | 搜索 `sec:missing`，回到[示例源码](examples/synthetic/thesis.tex)第 4 行核对。索引只提供线索。 |
+Version 0.1.0 includes 16 modules, 64 checks and nine reviewer roles. It targets graduate research, particularly Chinese engineering theses. The local adapter can inventory writing-logic metadata without redistributing the private corpus. The CLI neither calls a model nor edits the manuscript. A human must verify academic judgments. The rules have yet to undergo independent evaluation on held-out theses.
 
-CLI 不改论文，也不自动评分。
+## Test the workflow
 
-**v0.1.0 公开初版**提供 16 个模块、64 条规则和 9 类评审角色。Agent 负责语义审查，重要结论须由人核实。尚未用真实论文留出集做独立评测，不能替代学校盲审、导师指导或学术诚信检测。
-
-## 功能与边界
-
-| 模块 | 内容 |
-|---|---|
-| R01–R04 | 结构、研究主线、创新、完整性 |
-| R05–R10 | 方法、数学、实验、结果、实现、系统 |
-| R11–R14 | 写作逻辑、语体、图表、文献与诚信 |
-| R15–R16 | 全文一致性、模拟盲审、独立复审 |
-
-- **只读评审**　论文源稿、数据和参考资料不被自动修改。先核查证据，再提出最小修改建议。
-- **证据记录**　区分定位、支持程度、问题严重性、核验状态、独立人工确认。机器格式通过不等于科研结论正确。
-- **写作逻辑适配**　本地提供写作逻辑 V2.0 压缩包即可提取功能/关系注册表元数据和源规则指纹。不重新分发私人语料，也不把历史样本当作已验收金标准。
-- **多角色协议**　支持 Agent 的独立上下文/子任务。若运行环境不支持，不宣称真正并行或独立多模型评审。
-
-## 如何比较两种评审方式
-
-运行 `python -X utf8 scripts/benchmark.py prepare --out review-runs/packet-01`，生成不含答案的 24 个合成片段及空白答卷。将同一批题分别交给直接评审和带规则评审，再用 `score` 比较检出、误报、漏报和证据位置。[操作说明和指标口径](docs/benchmark.md)
-
-评分后查看每次运行的 `rules` 和 `metrics.paired_accuracy`。只有同一规则的缺陷样本都报对行号、对照样本都明确通过，该规则才计入 `paired_pass`。缺一侧的规则不进入 `paired_total`。定位错行和暂缓判断都能从 `failed` 回查。合成题成绩仅用于诊断。
-
-[评分器的离线评测](evals/QUALITY.md)只覆盖 12 条规则的合成回归样例。可用 `python -m unittest discover -s tests -v` 运行本地测试。
-
-## 仓库结构
-
-```
-AGENTS.md
-skills/thesis-review/   # 入口、规则、角色、执行契约
-config/                # 公开示例配置
-scripts/review.py       # 版本冻结、LaTeX 候选索引、校验、报告、V2 适配
-scripts/benchmark.py    # 合成题包生成、单次评分、双方案比较
-schemas/               # 评审数据格式
-examples/synthetic/    # 人工构造的非真实研究样例
-examples/benchmark/    # 对照片段和独立答案。不要将整个目录交给评审端
-tests/                 # 机器结构与回归测试
-docs/                  # 设计、来源、使用、评测计划
-```
-
-## Privacy & license
-
-请勿提交未发表论文、真实数据、评审结果、API Key、参考论文原文或本地写作逻辑压缩包。模型调用由使用者的 Agent 执行，使用前应确认学校规定及服务的数据处理政策。仅本项目原创实现和文档采用 MIT 许可。第三方资料的权利不因本项目而改变。详见 [SECURITY.md](SECURITY.md) 与 [provenance](docs/provenance.md)。
+Run `python -m unittest discover -s tests -v` for local tests. For an offline diagnostic, run `python scripts/benchmark.py prepare --out review-runs/packet-01`. The packet contains 24 synthetic snippets and a blank response form. The [scoring guide](docs/benchmark.md) covers matching, abstention and evidence-line checks. These controls test the workflow. They do not measure accuracy on real theses. The MIT license applies to original code and documentation only.
