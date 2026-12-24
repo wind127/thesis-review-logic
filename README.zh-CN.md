@@ -1,8 +1,10 @@
 # Thesis Review Logic · 论文评审证据核查
 
+[English](README.md) · **简体中文** · [一键部署](#quick-start) · [查看规则库](skills/thesis-review/references/rules.json) · [使用指南](docs/usage.md) · [实施方案](docs/architecture.md) · [来源与许可](docs/provenance.md)
+
 **64 项检查，报告格式校验通过。为什么还有 38 项待审、26 项缺材料？**
 
-[English](README.md) · [一键部署](#quick-start) · [查看规则库](skills/thesis-review/references/rules.json) · [使用指南](docs/usage.md) · [实施方案](docs/architecture.md) · [来源与许可](docs/provenance.md)
+[![本地优先](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#隐私与许可) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3265bc?style=flat-square)](#quick-start) [![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-2b7a4b?style=flat-square)](https://github.com/wind127/thesis-review-logic/releases/tag/v0.1.0) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml)
 
 工科研究生和评阅人可以用本地 Python 工具固定稿件版本，用 Agent Skill 逐条记录证据和复查办法。打开报告就能分清哪些项目还没人审，哪些因为缺实验日志等材料暂时无法判断。
 
@@ -10,7 +12,9 @@
 
 [合成示例](examples/synthetic/)只交了一份 LaTeX 稿，没有实验记录、文献和学校规范。图中每格代表一条规则。文件格式校验通过时，学术评审还没开始。
 
-## Quick start
+<a id="quick-start"></a>
+
+## 快速开始
 
 **一键部署 Prompt**　发给能在本机执行命令的 AI 助手。
 
@@ -112,6 +116,8 @@ tests/                 # 机器结构与回归测试
 docs/                  # 设计、来源、使用、评测计划
 ```
 
-## Privacy & license
+<a id="privacy--license"></a>
+
+## 隐私与许可
 
 请勿提交未发表论文、真实数据、评审结果、API Key、参考论文原文或本地写作逻辑压缩包。模型调用由使用者的 Agent 执行，使用前应确认学校规定及服务的数据处理政策。仅本项目原创实现和文档采用 MIT 许可。第三方资料的权利不因本项目而改变。详见 [SECURITY.md](SECURITY.md) 与 [provenance](docs/provenance.md)。
