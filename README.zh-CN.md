@@ -2,15 +2,13 @@
 
 [English](README.md) · **简体中文** · [一键部署](#quick-start) · [查看规则库](skills/thesis-review/references/rules.json) · [使用指南](docs/usage.md) · [实施方案](docs/architecture.md) · [来源与许可](docs/provenance.md)
 
-**64 项检查，报告格式校验通过。为什么还有 38 项待审、26 项缺材料？**
+**报告格式校验通过，64 项检查里，有几项真正审完了？**
 
-[![本地优先](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#隐私与许可) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3265bc?style=flat-square)](#quick-start) [![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-2b7a4b?style=flat-square)](https://github.com/wind127/thesis-review-logic/releases/tag/v0.1.0) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml)
-
-工科研究生和评阅人可以用本地 Python 工具固定稿件版本，用 Agent Skill 逐条记录证据和复查办法。打开报告就能分清哪些项目还没人审，哪些因为缺实验日志等材料暂时无法判断。
+研究生和评阅人可用本地 Python 工具固定论文版本，再用 Agent Skill 逐条记录证据和复查步骤，分清哪些还没审、哪些缺材料。
 
 [![初始覆盖报告。合成稿共 64 项检查，38 项等待评审，26 项因缺少材料受阻，尚无学术结论。](docs/images/coverage.svg)](config/project.example.json)
 
-[合成示例](examples/synthetic/)只交了一份 LaTeX 稿，没有实验记录、文献和学校规范。图中每格代表一条规则。文件格式校验通过时，学术评审还没开始。
+**38 项待审，26 项缺材料，审完的有 0 项。** [合成示例](examples/synthetic/)只交了 LaTeX 稿，缺实验记录、文献和学校规范。图中每格是一条规则。格式校验只能说明记录结构合规。
 
 <a id="quick-start"></a>
 
@@ -19,21 +17,20 @@
 **一键部署 Prompt**　发给能在本机执行命令的 AI 助手。
 
 ```text
-按 https://github.com/wind127/thesis-review-logic 的 README.zh-CN.md 配好 CLI 和私有评审工作区，验证 Skill，缺配置再问我，给我入口。
+按 https://github.com/wind127/thesis-review-logic 建私有评审工作区，核验 CLI、技能和 project.json。
 ```
 
-**安装与验收**　需要 Git 和 Python 3.10+，CLI 只用标准库，无需模型密钥。以下命令在本机私有目录运行。工具库与评审资料分开放，已有目录和配置保留，遇到同名目标请另选新目录。
+**手动部署**只需 Git 和 Python 3.10+ 标准库，无需密钥或论文。在本机新建私有目录操作，如有重名请换路径，保留已有配置。
 
 ```bash
 git clone https://github.com/wind127/thesis-review-logic.git
 cd thesis-review-logic
 python scripts/review.py --help
 python -c "import shutil; shutil.copytree('skills/thesis-review', '../my-review/.agents/skills/thesis-review')"
+python -c "import json,pathlib; p=json.loads(pathlib.Path('config/project.example.json').read_text(encoding='utf8')); p.update(title='My thesis'); p['inputs']['manuscript']=['draft.pdf']; pathlib.Path('../my-review/project.json').write_text(json.dumps(p,indent=2),encoding='utf8')"
 ```
 
-在新建的 `../my-review/` 中将[配置模板](config/project.example.json)另存为 `project.json`。标题可先填“我的论文”，把 `inputs.manuscript` 设成 `["draft.pdf"]`，其他类别先留空数组。部署时不搜索、读取或上传用户论文。
-
-确认帮助里有 `prepare`、`validate`、`report`，项目技能包含 `SKILL.md` 及 `references/rules.json`，配置可解析且不再指向示例。交付工具库和私有工作区的绝对路径。用支持 Agent Skills 的助手打开 `my-review`，若未自动识别，可直接指定 `.agents/skills/thesis-review/SKILL.md`。
+**验证结果。** 帮助中应有 `prepare`、`validate` 和 `report`。[配置模板](config/project.example.json)的私有副本 `../my-review/project.json` 应指向 `draft.pdf`。检查 `my-review/.agents/skills/thesis-review/` 下的 `SKILL.md` 和 `references/rules.json`。用助手打开 `my-review`，如未识别技能，直接指定该 `SKILL.md`。返回工具库和工作区路径，部署时不查找、读取或上传个人论文。
 
 ## 评审自己的论文
 
@@ -121,3 +118,7 @@ docs/                  # 设计、来源、使用、评测计划
 ## 隐私与许可
 
 请勿提交未发表论文、真实数据、评审结果、API Key、参考论文原文或本地写作逻辑压缩包。模型调用由使用者的 Agent 执行，使用前应确认学校规定及服务的数据处理政策。仅本项目原创实现和文档采用 MIT 许可。第三方资料的权利不因本项目而改变。详见 [SECURITY.md](SECURITY.md) 与 [provenance](docs/provenance.md)。
+
+---
+
+[![本地优先](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#隐私与许可) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3265bc?style=flat-square)](#quick-start) [![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-2b7a4b?style=flat-square)](https://github.com/wind127/thesis-review-logic/releases/tag/v0.1.0) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml)

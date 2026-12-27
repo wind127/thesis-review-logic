@@ -2,36 +2,33 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Set up your workspace](#set-up-your-workspace) · [Review rules](skills/thesis-review/references/rules.json) · [Usage](docs/usage.md) · [Architecture](docs/architecture.md) · [Provenance](docs/provenance.md)
 
-**The report passed validation. Why are 38 checks still pending and 26 blocked?**
+**64 checks. A valid report. Zero academic findings confirmed.**
 
-[![Local-first](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#privacy-and-license) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3265bc?style=flat-square)](#set-up-your-workspace) [![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-2b7a4b?style=flat-square)](https://github.com/wind127/thesis-review-logic/releases/tag/v0.1.0) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml)
-
-For graduate students and reviewers who need to know what a review actually covered. The local Python CLI freezes the exact draft under review; the Agent Skill links every finding to a source location and a verification step, keeping pending checks and missing inputs completely visible.
+Graduate students and reviewers can freeze a thesis draft with the local Python CLI, then use the Agent Skill to track the evidence for each finding and see exactly which checks still need work.
 
 [![The synthetic example starts with 38 checks pending and 26 blocked by missing inputs. None has passed.](docs/images/coverage-en.svg)](examples/synthetic/)
 
-The [sample configuration](config/project.example.json) provides one invented LaTeX manuscript and no experiment logs, prior work or institutional rules. Schema validation passes before academic assessment even begins.
+**38 pending · 26 blocked.** The [synthetic submission](config/project.example.json) includes a LaTeX draft but lacks experiment logs, prior work and institutional rules. Validation checks the record structure. [Reproduce the counts](#reproduce-this-report).
 
 ## Set up your workspace
 
-**One-step setup prompt** for a coding agent with local terminal access:
+Paste this setup prompt into a coding assistant with local terminal access.
 
 ```text
-Use https://github.com/wind127/thesis-review-logic to set up and verify a private CLI and Skill workspace, asking only for missing settings.
+Set up the private workspace from https://github.com/wind127/thesis-review-logic and verify the CLI, skill and project.json.
 ```
 
-Use Git and Python 3.10+ in a private local directory. The CLI uses only the Python standard library and needs no API key. Keep existing configurations intact and choose fresh paths if either destination exists.
+**Manual setup** requires Git and Python 3.10+ with the standard library. Use a fresh private directory and preserve any existing folders and settings. No API key or manuscript is needed.
 
 ```bash
 git clone https://github.com/wind127/thesis-review-logic.git
 cd thesis-review-logic
 python scripts/review.py --help
 python -c "import shutil; shutil.copytree('skills/thesis-review', '../my-review/.agents/skills/thesis-review')"
+python -c "import json,pathlib; p=json.loads(pathlib.Path('config/project.example.json').read_text(encoding='utf8')); p.update(title='My thesis'); p['inputs']['manuscript']=['draft.pdf']; pathlib.Path('../my-review/project.json').write_text(json.dumps(p,indent=2),encoding='utf8')"
 ```
 
-Save the [configuration template](config/project.example.json) as `../my-review/project.json`. Set a working title such as “My thesis”, set `inputs.manuscript` to `["draft.pdf"]` and leave other input lists empty. Do not search for, read or upload a manuscript during setup.
-
-Verify that the CLI lists `prepare`, `validate` and `report`, the installed Skill contains `SKILL.md` and `references/rules.json`, and the configuration parses without referencing sample data. Open `my-review` in your agent; if discovery fails, point directly at `.agents/skills/thesis-review/SKILL.md`.
+**Check the result.** CLI help lists `prepare`, `validate` and `report`. The [configuration](config/project.example.json) now has a private copy at `../my-review/project.json` pointing to `draft.pdf`. Check for `SKILL.md` and `references/rules.json` under `my-review/.agents/skills/thesis-review/`. Open `my-review` in your agent or point it to that `SKILL.md`. Report both directory paths without searching for, reading or uploading manuscripts during setup.
 
 ## Review a draft
 
@@ -106,3 +103,7 @@ docs/                   # Design, provenance, usage and evaluation plan
 ## Privacy and license
 
 Never commit unpublished manuscripts, real data, review results, API keys or private corpora. Model calls happen through your chosen agent—verify institutional rules and provider data policies first. Original code and documentation are under the [MIT license](LICENSE); see [SECURITY.md](SECURITY.md) and [provenance](docs/provenance.md).
+
+---
+
+[![Local-first](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#privacy-and-license) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3265bc?style=flat-square)](#set-up-your-workspace) [![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-2b7a4b?style=flat-square)](https://github.com/wind127/thesis-review-logic/releases/tag/v0.1.0) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/thesis-review-logic/actions/workflows/ci.yml)
