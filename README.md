@@ -24,8 +24,16 @@ Set up the private workspace from https://github.com/wind127/thesis-review-logic
 git clone https://github.com/wind127/thesis-review-logic.git
 cd thesis-review-logic
 python scripts/review.py --help
-python -c "import shutil; shutil.copytree('skills/thesis-review', '../my-review/.agents/skills/thesis-review')"
-python -c "import json,pathlib; p=json.loads(pathlib.Path('config/project.example.json').read_text(encoding='utf8')); p.update(title='My thesis'); p['inputs']['manuscript']=['draft.pdf']; pathlib.Path('../my-review/project.json').write_text(json.dumps(p,indent=2),encoding='utf8')"
+python -c "import json, shutil
+from pathlib import Path
+dest = Path('../my-review')
+config = json.loads(Path('config/project.example.json').read_text(encoding='utf-8'))
+config['title'] = 'My thesis'
+config['inputs']['manuscript'] = ['draft.pdf']
+dest.mkdir()
+shutil.copytree('skills/thesis-review', dest / '.agents/skills/thesis-review')
+with (dest / 'project.json').open('x', encoding='utf-8') as out:
+    json.dump(config, out, indent=2)"
 ```
 
 **Check the result.** CLI help lists `prepare`, `validate` and `report`. The [configuration](config/project.example.json) now has a private copy at `../my-review/project.json` pointing to `draft.pdf`. Check for `SKILL.md` and `references/rules.json` under `my-review/.agents/skills/thesis-review/`. Open `my-review` in your agent or point it to that `SKILL.md`. Report both directory paths without searching for, reading or uploading manuscripts during setup.

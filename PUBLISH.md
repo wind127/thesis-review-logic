@@ -1,6 +1,10 @@
-# Publish to GitHub (maintainer)
+# Initial v0.1.0 publication record
 
-Target repository: `wind127/thesis-review-logic` (public; not yet created at package delivery).
+[This repository is already public](https://github.com/wind127/thesis-review-logic). The instructions below document the original v0.1.0 delivery. The bundled `SHA256SUMS.txt` covers that initial package. Later changes on the default branch can have different checksums.
+
+For updates, use the existing repository and [contribution guide](CONTRIBUTING.md). Running `publish.ps1` attempts to create the original repository again. It has no role in installing the CLI, starting a review or updating an existing checkout.
+
+## Original one-time procedure
 
 The fresh ZIP contains only original implementation/docs and synthetic examples. The proposed license is MIT. Review the license and public files before publishing. No manuscript, private corpus, third-party code or credentials should be uploaded.
 
