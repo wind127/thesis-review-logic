@@ -10,12 +10,14 @@ Graduate students and reviewers can freeze a thesis draft with the local Python 
 
 **38 pending · 26 blocked.** The [synthetic submission](config/project.example.json) includes a LaTeX draft but lacks experiment logs, prior work and institutional rules. Validation checks the record structure. [Reproduce the counts](#reproduce-this-report).
 
-## Set up your workspace
+<a id="set-up-your-workspace"></a>
+
+## Quick start
 
 Paste this setup prompt into a coding assistant with local terminal access.
 
 ```text
-Set up the private workspace from https://github.com/wind127/thesis-review-logic and verify the CLI, skill and project.json.
+Set up a new private workspace from https://github.com/wind127/thesis-review-logic without reading any personal manuscripts, verify the CLI, skill and project.json, then return the repository and workspace paths.
 ```
 
 **Manual setup** requires Git and Python 3.10+ with the standard library. Use a fresh private directory and preserve any existing folders and settings. No API key or manuscript is needed.
@@ -36,7 +38,7 @@ with (dest / 'project.json').open('x', encoding='utf-8') as out:
     json.dump(config, out, indent=2)"
 ```
 
-**Check the result.** CLI help lists `prepare`, `validate` and `report`. The [configuration](config/project.example.json) now has a private copy at `../my-review/project.json` pointing to `draft.pdf`. Check for `SKILL.md` and `references/rules.json` under `my-review/.agents/skills/thesis-review/`. Open `my-review` in your agent or point it to that `SKILL.md`. Report both directory paths without searching for, reading or uploading manuscripts during setup.
+**Check the result.** CLI help lists `prepare`, `validate` and `report`. The [configuration](config/project.example.json) now has a private copy at `../my-review/project.json` pointing to `draft.pdf`. From the repository root, check for `SKILL.md` and `references/rules.json` under `../my-review/.agents/skills/thesis-review/`. Open the new `../my-review` workspace in your agent or point it to that `SKILL.md`. Report both directory paths without searching for, reading or uploading manuscripts during setup.
 
 ## Review a draft
 
@@ -59,7 +61,7 @@ Inspect `report.md`, `issues.csv` and `coverage.json` inside `run01` before acce
 
 ## Reproduce this report
 
-Optionally generate the synthetic report shown above in a new output directory:
+From the repository root, use a fresh output directory to reproduce **38 pending and 26 blocked checks**. The commands below read only the supplied example.
 
 ```bash
 python scripts/review.py prepare --project . --config config/project.example.json --out review-runs/demo

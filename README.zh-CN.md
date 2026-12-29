@@ -8,7 +8,7 @@
 
 [![初始覆盖报告。合成稿共 64 项检查，38 项等待评审，26 项因缺少材料受阻，尚无学术结论。](docs/images/coverage.svg)](config/project.example.json)
 
-**38 项待审，26 项缺材料，审完的有 0 项。** [合成示例](examples/synthetic/)只交了 LaTeX 稿，缺实验记录、文献和学校规范。图中每格是一条规则。格式校验只能说明记录结构合规。
+**38 项待审，26 项缺材料，审完的有 0 项。** [用内置示例复现这组统计](#可选练习)。[合成示例](examples/synthetic/)只交了 LaTeX 稿，缺实验记录、文献和学校规范。图中每格是一条规则。格式校验只能说明记录结构合规。
 
 <a id="quick-start"></a>
 
@@ -17,7 +17,7 @@
 **一键部署 Prompt**　发给能在本机执行命令的 AI 助手。
 
 ```text
-按 https://github.com/wind127/thesis-review-logic 建私有评审工作区，核验 CLI、技能和 project.json。
+请按 https://github.com/wind127/thesis-review-logic 新建私有评审工作区，不读取个人论文，核验 CLI、技能和 project.json，返回工具库与工作区路径。
 ```
 
 **手动部署**只需 Git 和 Python 3.10+ 标准库，无需密钥或论文。在本机新建私有目录操作，如有重名请换路径，保留已有配置。
@@ -38,7 +38,7 @@ with (dest / 'project.json').open('x', encoding='utf-8') as out:
     json.dump(config, out, indent=2)"
 ```
 
-**验证结果。** 帮助中应有 `prepare`、`validate` 和 `report`。[配置模板](config/project.example.json)的私有副本 `../my-review/project.json` 应指向 `draft.pdf`。检查 `my-review/.agents/skills/thesis-review/` 下的 `SKILL.md` 和 `references/rules.json`。用助手打开 `my-review`，如未识别技能，直接指定该 `SKILL.md`。返回工具库和工作区路径，部署时不查找、读取或上传个人论文。
+**验证结果。** 帮助中应有 `prepare`、`validate` 和 `report`。[配置模板](config/project.example.json)的私有副本 `../my-review/project.json` 应指向 `draft.pdf`。在工具库根目录检查 `../my-review/.agents/skills/thesis-review/` 下的 `SKILL.md` 和 `references/rules.json`。用助手打开新工作区 `../my-review`，如未识别技能，直接指定该 `SKILL.md`。返回工具库和工作区路径，部署时不查找、读取或上传个人论文。
 
 ## 评审自己的论文
 
