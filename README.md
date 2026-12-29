@@ -4,7 +4,7 @@
 
 **64 checks. A valid report. Zero academic findings confirmed.**
 
-Graduate students and reviewers can freeze a thesis draft with the local Python CLI, then use the Agent Skill to track the evidence for each finding and see exactly which checks still need work.
+Graduate students and reviewers can use this thesis review tool to freeze a draft with the local Python CLI, then use the Agent Skill to link findings to evidence and flag checks that still need work.
 
 [![The synthetic example starts with 38 checks pending and 26 blocked by missing inputs. None has passed.](docs/images/coverage-en.svg)](examples/synthetic/)
 
