@@ -19,7 +19,12 @@ SEVERITIES = {'S0','S1','S2','S3','S4'}
 
 
 def read_json(path):
-    return json.loads(Path(path).read_text(encoding='utf-8'))
+    def unique_fields(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('Duplicate JSON field. Keep one value per key.')
+        return result
+    return json.loads(Path(path).read_text(encoding='utf-8-sig'), object_pairs_hook=unique_fields)
 
 
 def dump(path, obj):
@@ -327,7 +332,7 @@ def main():
         else: result=report(a.project,a.run,a.lang)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return 1 if result.get('machine_valid') is False else 0
-    except (OSError,ValueError,KeyError,TypeError,zipfile.BadZipFile) as exc:
+    except (OSError,ValueError,KeyError,TypeError,AttributeError,RecursionError,zipfile.BadZipFile) as exc:
         print(f'Error: {exc}',file=sys.stderr);return 1
 
 if __name__=='__main__': sys.exit(main())

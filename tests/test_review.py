@@ -18,6 +18,17 @@ class ReviewTests(unittest.TestCase):
         r.prepare(self.root,self.config,self.run)
     def get_review(self): return r.read_json(self.run/'review.json')
     def save(self,review):r.dump(self.run/'review.json',review)
+    def test_duplicate_nested_keys_rejected_before_freezing(self):
+        self.config.write_text('{"title":"Example","inputs":{"manuscript":["first.tex"],'
+                               '"manuscript":["thesis.tex"]}}', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Duplicate'):
+            r.prepare(self.root, self.config, self.root / 'second')
+        self.assertFalse((self.root / 'second').exists())
+
+    def test_utf8_bom(self):
+        self.config.write_bytes(b'\xef\xbb\xbf' + self.config.read_bytes())
+        self.assertEqual(r.read_json(self.config)['title'], 'Synthetic')
+
     def test_catalog(self):
         rules=r.read_json(r.RULES);self.assertEqual(len(rules),64);self.assertEqual(len({x['id'] for x in rules}),64)
         self.assertEqual(len({x['module'] for x in rules}),16)
