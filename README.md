@@ -65,7 +65,10 @@ Optionally generate the synthetic report shown above in a new output directory:
 python scripts/review.py prepare --project . --config config/project.example.json --out review-runs/demo
 python scripts/review.py validate --run review-runs/demo --project .
 python scripts/review.py report --run review-runs/demo --project .
+python scripts/review.py report --run review-runs/demo --project . --lang en
 ```
+
+The same validated run produces [Chinese](examples/synthetic/report.md) and [English](examples/synthetic/report.en.md) reports. The default writes `report.md`. Add `--lang en` to write `report.en.md` alongside it. Both use the same rule IDs, status codes, CSV and coverage data. Reviewer notes and quoted evidence stay in their original language.
 
 | File in `review-runs/demo/` | What to inspect first |
 | --- | --- |

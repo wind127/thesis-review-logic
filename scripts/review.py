@@ -224,25 +224,73 @@ def validate(root, run):
             'gates':gates,'major_issue_reported':severe,'academic_acceptance':'NOT_DETERMINED'}
 
 
-def report(root,run):
-    run=Path(run)
-    result=validate(root,run)
-    if not result['machine_valid']: raise ValueError('Invalid review: '+ '; '.join(result['errors']))
-    review=read_json(run/'review.json');manifest=read_json(run/'manifest.json')
-    lines=['# 论文评审报告 / Thesis review report','',f"论文：{manifest['title']}",f"冻结清单 SHA-256：{review['manifest_sha256']}",f"评审模式：{review['review_mode']}",f"范围：{review['scope_note'] or '未开始人工或 Agent 评审'}",'',
-           '机器契约校验通过，不代表学术通过。未核实项不得作为已确认结论。','', '## 覆盖状态']
-    lines.extend(f'- {key}: {result["coverage"].get(key,0)} / {result["total_rules"]}' for key in sorted(STATUSES))
-    lines.extend(['','## 门禁（仅反映已记录意见）']+[f'- {k}: {v}' for k,v in result['gates'].items()])
-    lines.extend(['','## 主要问题与修订建议'])
-    for i in sorted(review['issues'],key=lambda x:(x['severity'],x['id'])):
-        lines.extend(['',f"### {i['id']} · {i['severity']} · {i['title']}",f"规则：{i['rule_id']}；位置：{i['location']}；状态：{i['state']}",f"问题：{i['description']}",f"影响：{i['impact']}",f"建议：{i['recommendation']}",f"复审：{i['retest']}"])
-        for e in i['evidence']: lines.append(f"- 证据：`{e['path']}` · {e['locator']} · {e['excerpt']}")
-    if not review['issues']: lines.append('尚无已记录问题；不代表论文不存在问题。')
-    lines.extend(['','## 未完成或阻断规则'])
+REPORT_LABELS = {
+    'zh-CN': {
+        'title': '论文评审报告 / Thesis review report', 'thesis': '论文', 'digest': '冻结清单 SHA-256',
+        'mode': '评审模式', 'scope': '范围', 'unstarted': '未开始人工或 Agent 评审',
+        'notice': '机器契约校验通过，不代表学术通过。未核实项不得作为已确认结论。',
+        'coverage': '覆盖状态', 'gates': '门禁（仅反映已记录意见）', 'issues': '主要问题与修订建议',
+        'rule': '规则', 'location': '位置', 'state': '状态', 'description': '问题', 'impact': '影响',
+        'recommendation': '建议', 'retest': '复审', 'evidence': '证据',
+        'none': '尚无已记录问题；不代表论文不存在问题。', 'incomplete': '未完成或阻断规则',
+        'pending': '尚未审查', 'conclusion': '结论', 'verdict': '学术验收：未确定。模拟意见不能代替正式评阅。',
+    },
+    'en': {
+        'title': 'Thesis review report', 'thesis': 'Thesis', 'digest': 'Manifest SHA-256',
+        'mode': 'Review mode', 'scope': 'Scope', 'unstarted': 'No human or agent review has started.',
+        'notice': 'The record passed structural validation. Academic acceptance remains undetermined. '
+                  'Treat unverified findings as provisional.',
+        'coverage': 'Coverage', 'gates': 'Review gates based on recorded decisions',
+        'issues': 'Findings and proposed revisions', 'rule': 'Rule', 'location': 'Location',
+        'state': 'State', 'description': 'Finding', 'impact': 'Impact', 'recommendation': 'Recommendation',
+        'retest': 'How to verify the revision', 'evidence': 'Evidence',
+        'none': 'No findings have been recorded. The thesis may still contain errors.',
+        'incomplete': 'Pending or blocked checks', 'pending': 'Awaiting review',
+        'conclusion': 'Conclusion',
+        'verdict': 'Academic acceptance remains undetermined. Simulated feedback cannot replace formal review.',
+    },
+}
+
+
+def report(root, run, lang='zh-CN'):
+    labels = REPORT_LABELS[lang]
+    run = Path(run)
+    result = validate(root, run)
+    if not result['machine_valid']:
+        raise ValueError('Invalid review: ' + '; '.join(result['errors']))
+    review = read_json(run / 'review.json')
+    manifest = read_json(run / 'manifest.json')
+    separator = '：' if lang == 'zh-CN' else ': '
+
+    def field(label, value):
+        return labels[label] + separator + str(value)
+
+    lines = ['# ' + labels['title'], '', field('thesis', manifest['title']),
+             field('digest', review['manifest_sha256']), field('mode', review['review_mode']),
+             field('scope', review['scope_note'] or labels['unstarted']), '',
+             labels['notice'], '', '## ' + labels['coverage']]
+    lines.extend(f'- {key}: {result["coverage"].get(key, 0)} / {result["total_rules"]}'
+                 for key in sorted(STATUSES))
+    lines.extend(['', '## ' + labels['gates']])
+    lines.extend(f'- {key}: {value}' for key, value in result['gates'].items())
+    lines.extend(['', '## ' + labels['issues']])
+    for item in sorted(review['issues'], key=lambda x: (x['severity'], x['id'])):
+        joiner = '；' if lang == 'zh-CN' else ' · '
+        lines.extend(['', f"### {item['id']} · {item['severity']} · {item['title']}",
+                      joiner.join([field('rule', item['rule_id']), field('location', item['location']),
+                                   field('state', item['state'])])])
+        lines.extend(field(key, item[key]) for key in ('description', 'impact', 'recommendation', 'retest'))
+        for e in item['evidence']:
+            lines.append('- ' + field('evidence', f"`{e['path']}` · {e['locator']} · {e['excerpt']}"))
+    if not review['issues']:
+        lines.append(labels['none'])
+    lines.extend(['', '## ' + labels['incomplete']])
     for d in review['decisions']:
-        if d['status'] in {'BLOCKED','PENDING'}: lines.append(f"- {d['rule_id']} ({d['status']}): {d['reason'] or '尚未审查'}")
-    lines.extend(['','## 结论','学术验收：未确定。模拟意见不能代替正式评阅。'])
-    (run/'report.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+        if d['status'] in {'BLOCKED', 'PENDING'}:
+            lines.append(f"- {d['rule_id']} ({d['status']}): {d['reason'] or labels['pending']}")
+    lines.extend(['', '## ' + labels['conclusion'], labels['verdict']])
+    target = 'report.en.md' if lang == 'en' else 'report.md'
+    (run / target).write_text('\n'.join(lines) + '\n', encoding='utf-8')
     fields=['id','rule_id','severity','title','location','description','impact','recommendation','retest','state','evidence']
     # Guard formula-like text when opening CSV in a spreadsheet.
     def cell(value):
@@ -263,6 +311,9 @@ def main():
     prep=sub.add_parser('prepare');prep.add_argument('--project',required=True);prep.add_argument('--config',required=True);prep.add_argument('--out',required=True)
     for name in ('validate','report'):
         sp=sub.add_parser(name);sp.add_argument('--project',required=True);sp.add_argument('--run',required=True)
+        if name == 'report':
+            sp.add_argument('--lang', choices=tuple(REPORT_LABELS), default='zh-CN',
+                            help='Language of the Markdown headings and guidance. Source text stays unchanged.')
     ad=sub.add_parser('adapter');ad.add_argument('--zip',required=True);ad.add_argument('--out',required=True)
     a=p.parse_args()
     try:
@@ -273,7 +324,7 @@ def main():
             if Path(a.out).exists(): raise ValueError('Adapter output already exists')
             dump(a.out,result)
         elif a.command=='validate': result=validate(a.project,a.run)
-        else: result=report(a.project,a.run)
+        else: result=report(a.project,a.run,a.lang)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return 1 if result.get('machine_valid') is False else 0
     except (OSError,ValueError,KeyError,TypeError,zipfile.BadZipFile) as exc:

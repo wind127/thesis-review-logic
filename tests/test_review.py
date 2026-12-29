@@ -29,6 +29,20 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(r.read_json(self.run/'inventory.json')['unresolved_reference_candidates'][0]['key'],'sec:missing')
     def test_report(self):
         r.report(self.root,self.run);self.assertTrue((self.run/'issues.csv').is_file());self.assertIn('尚无已记录问题',(self.run/'report.md').read_text(encoding='utf-8'))
+    def test_report_languages_share_one_record(self):
+        original = (self.run / 'review.json').read_bytes()
+        result = r.report(self.root, self.run)
+        protected = {f: (self.run / f).read_bytes() for f in ('report.md', 'coverage.json', 'issues.csv')}
+        self.assertEqual(result, r.report(self.root, self.run, 'en'))
+        self.assertEqual(original, (self.run / 'review.json').read_bytes())
+        for f, content in protected.items():
+            self.assertEqual(content, (self.run / f).read_bytes())
+        text = (self.run / 'report.en.md').read_text(encoding='utf-8')
+        self.assertIn('## Coverage', text)
+        self.assertIn('Academic acceptance remains undetermined', text)
+        self.assertIn('Synthetic', text)
+        self.assertIn('No findings have been recorded', text)
+
     def test_changed_input(self):
         self.source.write_text('changed');self.assertFalse(r.validate(self.root,self.run)['machine_valid'])
     def test_pass_requires_evidence(self):

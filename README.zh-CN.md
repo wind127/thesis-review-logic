@@ -70,7 +70,10 @@ python scripts/review.py report --project ../my-review --run ../my-review/run01
 python scripts/review.py prepare --project . --config config/project.example.json --out review-runs/demo
 python scripts/review.py validate --run review-runs/demo --project .
 python scripts/review.py report --run review-runs/demo --project .
+python scripts/review.py report --run review-runs/demo --project . --lang en
 ```
+
+同一份已校验记录可生成[中文报告](examples/synthetic/report.md)和[英文报告](examples/synthetic/report.en.md)。默认输出 `report.md`，添加 `--lang en` 会另存为 `report.en.md`。两版共用规则编号、状态码、CSV 和覆盖统计，评审意见与证据引文保留原文。
 
 打开 `review-runs/demo/`，用这三份文件核对结果。
 
