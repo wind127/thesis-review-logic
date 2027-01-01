@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -18,29 +19,46 @@ STATUSES = {'PENDING','PASS','ISSUE','BLOCKED','NA'}
 SEVERITIES = {'S0','S1','S2','S3','S4'}
 
 
-def read_json(path):
+def parse_json(raw):
     def unique_fields(pairs):
         result = dict(pairs)
         if len(result) != len(pairs):
             raise ValueError('Duplicate JSON field. Keep one value per key.')
         return result
-    return json.loads(Path(path).read_text(encoding='utf-8-sig'), object_pairs_hook=unique_fields)
+    value = json.loads(raw, object_pairs_hook=unique_fields)
+    # Escaped lone surrogates and non-finite numbers cannot round-trip to UTF-8 JSON.
+    json.dumps(value, ensure_ascii=False, allow_nan=False).encode('utf-8')
+    return value
+
+
+def read_json(path):
+    return parse_json(Path(path).read_text(encoding='utf-8-sig'))
+
+
+def read_snapshot(path):
+    raw = Path(path).read_bytes()
+    return parse_json(raw.decode('utf-8-sig')), hashlib.sha256(raw).hexdigest()
 
 
 def dump(path, obj):
     Path(path).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
-def sha(path):
-    with Path(path).open('rb') as f:
-        h = hashlib.sha256()
-        for part in iter(lambda: f.read(1024*1024), b''):
-            h.update(part)
+def stream_sha(stream):
+    h = hashlib.sha256()
+    for part in iter(lambda: stream.read(1024 * 1024), b''):
+        h.update(part)
     return h.hexdigest()
 
 
+def sha(path):
+    with Path(path).open('rb') as f:
+        return stream_sha(f)
+
+
 def nonempty(s):
-    return isinstance(s, str) and bool(s.strip())
+    return isinstance(s, str) and any(
+        not ch.isspace() and unicodedata.category(ch) not in ('Cf', 'Cc') for ch in s)
 
 
 def safe_path(root, value):
@@ -53,22 +71,34 @@ def safe_path(root, value):
     return path
 
 
+def frozen_text(root, asset):
+    raw = safe_path(root, asset['path']).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != asset['sha256']:
+        raise ValueError('Input changed while reading text')
+    return raw.decode('utf-8').replace('\r\n', '\n').replace('\r', '\n')
+
+
 def adapter(path):
     """Read only selected ZIP entries, do not extract or redistribute private corpus."""
     prefix = 'writing_logic/'
     targets = ['thesis_writing_logic_implementation.md', 'schema/function_registry.json',
                'schema/relation_registry.json', 'schema/writing_quality.schema.json',
                'schema/composition_plan.schema.json', 'schema/data_contract.md']
-    with zipfile.ZipFile(path) as z:
+    with Path(path).open('rb') as source, zipfile.ZipFile(source) as z:
         entries = {}
+        members = Counter(z.namelist())
         for name in targets:
+            if members[prefix + name] != 1:
+                raise ValueError(f'Missing or duplicate adapter entry: {name}')
             info = z.getinfo(prefix + name)
             if info.file_size > 4_000_000:
                 raise ValueError(f'Unexpectedly large adapter entry: {name}')
             entries[name] = z.read(info)
-        functions = json.loads(entries[targets[1]])['labels']
-        relations = json.loads(entries[targets[2]])['relations']
-    return {'zip_sha256': sha(path),
+        functions = parse_json(entries[targets[1]])['labels']
+        relations = parse_json(entries[targets[2]])['relations']
+        source.seek(0)
+        digest = stream_sha(source)
+    return {'zip_sha256': digest,
             'entry_sha256': {key: hashlib.sha256(data).hexdigest() for key, data in entries.items()},
             'function_codes': [x['code'] for x in functions],
             'relation_codes': [x['name'] for x in relations],
@@ -81,7 +111,7 @@ def tex_inventory(root, manifest):
     for item in manifest:
         if 'manuscript' not in item['categories'] or not item['path'].lower().endswith('.tex'):
             continue
-        text = safe_path(root,item['path']).read_text(encoding='utf-8')
+        text = frozen_text(root, item)
         for line_no, raw in enumerate(text.splitlines(), 1):
             line = re.split(r'(?<!\\)%', raw, maxsplit=1)[0]
             for m in re.finditer(r'\\(chapter|section|subsection|subsubsection)\*?\{([^{}]+)\}',line):
@@ -99,8 +129,8 @@ def tex_inventory(root, manifest):
 def prepare(root, config, out):
     root = Path(root).resolve(strict=True)
     config = Path(config).resolve(strict=True)
-    cfg = read_json(config)
-    if not nonempty(cfg.get('title')) or not isinstance(cfg.get('inputs'),dict):
+    cfg, config_hash = read_snapshot(config)
+    if not isinstance(cfg,dict) or not nonempty(cfg.get('title')) or not isinstance(cfg.get('inputs'),dict):
         raise ValueError('Config requires title and inputs object')
     if set(cfg['inputs']) - CATEGORIES:
         raise ValueError('Unknown input category')
@@ -118,14 +148,18 @@ def prepare(root, config, out):
     if not any('manuscript' in x['categories'] for x in assets.values()):
         raise ValueError('At least one manuscript input is required')
     manifest = sorted(assets.values(),key=lambda x:x['path'])
-    rules = read_json(RULES)
+    rules, rules_hash = read_snapshot(RULES)
     out = Path(out)
     # Prepare all inputs before creating the output directory; never overwrite a prior run.
-    v2 = adapter(safe_path(root,cfg['writing_logic_zip'])) if cfg.get('writing_logic_zip') else None
+    v2 = None
+    if cfg.get('writing_logic_zip'):
+        archive = safe_path(root, cfg['writing_logic_zip'])
+        v2 = adapter(archive)
+        v2['path'] = archive.relative_to(root).as_posix()
     inventory = tex_inventory(root, manifest)
     out.mkdir(parents=True,exist_ok=False)
     frozen = {'version':'0.1.0','title':cfg['title'],'scope':cfg.get('scope','full'),
-              'config_sha256':sha(config),'rules_sha256':sha(RULES),'assets':manifest,'writing_logic':v2}
+              'config_sha256':config_hash,'rules_sha256':rules_hash,'assets':manifest,'writing_logic':v2}
     dump(out/'manifest.json',frozen)
     dump(out/'inventory.json',inventory)
     categories = {c for a in manifest for c in a['categories']}
@@ -142,32 +176,64 @@ def prepare(root, config, out):
     return frozen
 
 
-def validate(root, run):
+def _validated_run(root, run):
     root,run=Path(root).resolve(strict=True),Path(run).resolve(strict=True)
-    manifest=read_json(run/'manifest.json')
+    manifest, manifest_hash = read_snapshot(run/'manifest.json')
     review=read_json(run/'review.json')
+    if not isinstance(review, dict):
+        raise ValueError('Review must be a JSON object')
+    if (not isinstance(manifest, dict) or not nonempty(manifest.get('title'))
+            or not isinstance(manifest.get('assets'), list)):
+        raise ValueError('Invalid manifest, prepare a new run')
     errors=[]
-    if manifest.get('rules_sha256') != sha(RULES): errors.append('Rule set changed; prepare a new run')
-    if review.get('manifest_sha256') != sha(run/'manifest.json'): errors.append('Manifest hash mismatch')
-    rules={x['id']:x for x in read_json(RULES)}
-    assets={a['path']:a for a in manifest['assets']}
-    for key,a in assets.items():
+    catalog, rules_hash = read_snapshot(RULES)
+    if manifest.get('rules_sha256') != rules_hash: errors.append('Rule set changed; prepare a new run')
+    if review.get('manifest_sha256') != manifest_hash: errors.append('Manifest hash mismatch')
+    rules={x['id']:x for x in catalog}
+
+    def check_input(key, expected):
         try:
-            if sha(safe_path(root,key))!=a['sha256']: errors.append(f'Input changed: {key}')
+            if sha(safe_path(root,key))!=expected: errors.append(f'Input changed: {key}')
         except (OSError,ValueError) as exc: errors.append(f'Input unavailable: {key}: {exc}')
+
+    assets = {}
+    for asset in manifest['assets']:
+        if (not isinstance(asset, dict) or not nonempty(asset.get('path')) or asset['path'] in assets
+                or not isinstance(asset.get('categories'), list) or not asset['categories']
+                or any(not nonempty(c) or c not in CATEGORIES for c in asset['categories'])):
+            raise ValueError('Invalid or duplicate manifest asset, prepare a new run')
+        assets[asset['path']] = asset
+        check_input(asset['path'], asset.get('sha256'))
+    if not any('manuscript' in a['categories'] for a in assets.values()):
+        errors.append('Missing manuscript in manifest')
+    archive = manifest.get('writing_logic')
+    if archive is not None:
+        if not isinstance(archive, dict) or not nonempty(archive.get('zip_sha256')):
+            errors.append('Invalid writing logic metadata')
+        elif 'path' in archive:  # Earlier manifests stored the ZIP digest alone.
+            check_input(archive['path'], archive['zip_sha256'])
     text_cache={}
     def evidence_check(evidence, name, required=False):
+        covered = set()
         if not isinstance(evidence,list) or (required and not evidence):
-            errors.append(f'{name}: missing/invalid evidence'); return
+            errors.append(f'{name}: missing/invalid evidence'); return covered
         for e in evidence:
-            if not isinstance(e,dict) or e.get('path') not in assets or not nonempty(e.get('locator')) or not nonempty(e.get('excerpt')) or e.get('kind') not in {'text','artifact'}:
+            if (not isinstance(e,dict) or not nonempty(e.get('path')) or e['path'] not in assets
+                    or not nonempty(e.get('locator')) or not nonempty(e.get('excerpt'))
+                    or e.get('kind') not in ('text','artifact')):
                 errors.append(f'{name}: invalid evidence record'); continue
             if e['kind']=='text':
                 try:
                     if e['path'] not in text_cache:
-                        text_cache[e['path']]=safe_path(root,e['path']).read_text(encoding='utf-8')
-                    if e['excerpt'] not in text_cache[e['path']]: errors.append(f'{name}: excerpt not found in {e["path"]}')
-                except (OSError,ValueError,UnicodeError) as exc: errors.append(f'{name}: unreadable text evidence: {exc}')
+                        text_cache[e['path']]=frozen_text(root, assets[e['path']])
+                    if e['excerpt'] not in text_cache[e['path']]:
+                        errors.append(f'{name}: excerpt not found in {e["path"]}')
+                        continue
+                except (OSError,ValueError) as exc:
+                    errors.append(f'{name}: unreadable text evidence: {exc}')
+                    continue
+            covered.update(assets[e['path']]['categories'])
+        return covered
     issues={}
     raw_issues=review.get('issues')
     if not isinstance(raw_issues,list): raise ValueError('issues must be array')
@@ -177,7 +243,9 @@ def validate(root, run):
         if not nonempty(key) or not re.fullmatch(r'I-[0-9]{3,}',key) or key in issues:
             errors.append(f'Duplicate/invalid issue ID: {key}');continue
         issues[key]=issue
-        if issue.get('rule_id') not in rules or issue.get('severity') not in SEVERITIES or issue.get('state') not in {'OPEN','DISPUTED'}:
+        if (not nonempty(issue.get('rule_id')) or issue['rule_id'] not in rules
+                or not nonempty(issue.get('severity')) or issue['severity'] not in SEVERITIES
+                or issue.get('state') not in ('OPEN','DISPUTED')):
             errors.append(f'{key}: invalid rule, severity or state (resolution requires new run)')
         for field in ('title','location','description','impact','recommendation','retest'):
             if not nonempty(issue.get(field)): errors.append(f'{key}: missing {field}')
@@ -189,11 +257,14 @@ def validate(root, run):
     for d in raw_decisions:
         if not isinstance(d,dict): errors.append('Invalid decision');continue
         key=d.get('rule_id'); status=d.get('status')
-        if key not in rules or key in decisions: errors.append(f'Unknown/duplicate rule: {key}');continue
+        if not nonempty(key) or key not in rules or key in decisions:
+            errors.append('Unknown/duplicate rule');continue
+        if not nonempty(status) or status not in STATUSES:
+            errors.append(f'{key}: invalid status');continue
         decisions[key]=d
-        if status not in STATUSES: errors.append(f'{key}: invalid status');continue
-        if status!='PENDING' and not nonempty(d.get('reason')): errors.append(f'{key}: missing rationale')
-        evidence_check(d.get('evidence'),key,required=status in {'PASS','ISSUE'})
+        if not isinstance(d.get('reason'), str) or (status!='PENDING' and not nonempty(d['reason'])):
+            errors.append(f'{key}: missing rationale')
+        covered=evidence_check(d.get('evidence'),key,required=status in {'PASS','ISSUE'})
         ids=d.get('issue_ids')
         if not isinstance(ids,list) or any(not isinstance(x,str) for x in ids): errors.append(f'{key}: invalid issue_ids');continue
         if len(ids)!=len(set(ids)): errors.append(f'{key}: duplicate issue links')
@@ -205,28 +276,35 @@ def validate(root, run):
         if status=='PASS':
             needed=set(rules[key]['required_inputs'])
             if key in {'R04-04','R15-03'}: needed.add('institution')
-            covered={c for e in d.get('evidence',[]) if isinstance(e,dict) for c in assets.get(e.get('path'),{}).get('categories',[])}
             if needed-covered: errors.append(f'{key}: PASS lacks required evidence categories: {sorted(needed-covered)}')
     if set(rules)-set(decisions): errors.append(f'Missing decisions: {sorted(set(rules)-set(decisions))}')
     if set(issues)-linked: errors.append(f'Orphan issues: {sorted(set(issues)-linked)}')
     mode=review.get('review_mode')
-    if mode not in {'not_started','single-agent','multi-agent','human-assisted'}: errors.append('Invalid review_mode')
+    if mode not in ('not_started','single-agent','multi-agent','human-assisted'): errors.append('Invalid review_mode')
+    if not isinstance(review.get('scope_note'), str): errors.append('scope_note must be a string')
     assessed=any(d.get('status') in {'PASS','ISSUE','NA'} for d in decisions.values())
     if assessed and (mode=='not_started' or not nonempty(review.get('scope_note'))): errors.append('Assessed rules require actual review mode and scope note')
     coverage=Counter(d.get('status') for d in decisions.values())
-    severe=any(i.get('severity') in {'S0','S1'} for i in issues.values())
+    major = [i.get('rule_id') for i in raw_issues
+             if isinstance(i, dict) and i.get('severity') in ('S0','S1')]
     gates={}
     for gate in sorted({r['gate'] for r in rules.values()}):
         ids={k for k,r in rules.items() if r['gate']==gate}
         group=[decisions.get(k,{}).get('status','PENDING') for k in ids]
-        if any(i.get('rule_id') in ids and i.get('severity') in {'S0','S1'} for i in issues.values()): state='MAJOR_ISSUE'
+        if any(nonempty(key) and key in ids for key in major): state='MAJOR_ISSUE'
         elif any(x in {'PENDING','BLOCKED'} for x in group): state='INCOMPLETE'
         elif 'ISSUE' in group: state='ISSUES_FOUND'
+        elif errors: state='INCOMPLETE'
         elif all(x=='NA' for x in group): state='NOT_APPLICABLE'
         else: state='REVIEW_REPORTED_CLEAR'
         gates[gate]=state
-    return {'machine_valid':not errors,'errors':errors,'coverage':dict(coverage),'total_rules':len(rules),
-            'gates':gates,'major_issue_reported':severe,'academic_acceptance':'NOT_DETERMINED'}
+    result = {'machine_valid':not errors,'errors':errors,'coverage':dict(coverage),'total_rules':len(rules),
+              'gates':gates,'major_issue_reported':bool(major),'academic_acceptance':'NOT_DETERMINED'}
+    return result, review, manifest
+
+
+def validate(root, run):
+    return _validated_run(root, run)[0]
 
 
 REPORT_LABELS = {
@@ -260,11 +338,9 @@ REPORT_LABELS = {
 def report(root, run, lang='zh-CN'):
     labels = REPORT_LABELS[lang]
     run = Path(run)
-    result = validate(root, run)
+    result, review, manifest = _validated_run(root, run)
     if not result['machine_valid']:
         raise ValueError('Invalid review: ' + '; '.join(result['errors']))
-    review = read_json(run / 'review.json')
-    manifest = read_json(run / 'manifest.json')
     separator = '：' if lang == 'zh-CN' else ': '
 
     def field(label, value):

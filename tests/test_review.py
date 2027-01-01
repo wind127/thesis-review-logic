@@ -4,6 +4,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('review',ROOT/'scripts/review.py')
@@ -64,6 +65,82 @@ class ReviewTests(unittest.TestCase):
         review=self.get_review();review['decisions'].pop();self.save(review);self.assertFalse(r.validate(self.root,self.run)['machine_valid'])
     def test_no_overwrite(self):
         with self.assertRaises(FileExistsError):r.prepare(self.root,self.config,self.run)
+
+    def test_pending_strings_required_before_replacing_reports(self):
+        r.report(self.root, self.run)
+        saved = {p: p.read_bytes() for p in self.run.iterdir() if p.name != 'review.json'}
+        original = self.get_review()
+        for field in ('scope_note', 'reason'):
+            for bad in (None, [], 0, 'missing'):
+                with self.subTest(field=field, bad=bad):
+                    review = json.loads(json.dumps(original))
+                    record = review if field == 'scope_note' else next(
+                        d for d in review['decisions'] if d['status'] == 'PENDING')
+                    if bad == 'missing':
+                        del record[field]
+                    else:
+                        record[field] = bad
+                    self.save(review)
+                    self.assertFalse(r.validate(self.root, self.run)['machine_valid'])
+                    with self.assertRaises(ValueError):
+                        r.report(self.root, self.run)
+                    self.assertEqual(saved, {p: p.read_bytes() for p in saved})
+
+    def test_invalid_records_cannot_clear_gates_or_hide_a_major_finding(self):
+        review = self.get_review()
+        review.update(review_mode='single-agent', scope_note='Synthetic exercise')
+        for d in review['decisions']:
+            d.update(status='NA', reason='Outside this synthetic scope')
+        review['decisions'][0].update(status='PASS', evidence=None)
+        review['decisions'][1].update(status=[], rule_id={})
+        review['decisions'][2].update(status={}, evidence=[])
+        review['decisions'][3].update(status='PASS', evidence=[dict(path=[], kind={})])
+        review['issues'] = [dict(id='I-001', rule_id='R15-02', severity='S1', state='OPEN'),
+                            dict(id='I-002', rule_id=[], severity={}, state=[])]
+        self.save(review)
+        result = r.validate(self.root, self.run)
+        self.assertFalse(result['machine_valid'])
+        self.assertTrue(result['major_issue_reported'])
+        self.assertIn('MAJOR_ISSUE', result['gates'].values())
+        self.assertLessEqual(set(result['gates'].values()), {'INCOMPLETE', 'MAJOR_ISSUE'})
+        self.assertEqual(result['academic_acceptance'], 'NOT_DETERMINED')
+
+    def test_report_uses_the_verified_snapshot(self):
+        r.report(self.root, self.run)
+        saved = (self.run / 'report.md').read_bytes()
+        resolve = r.safe_path
+
+        def edit_during_validation(*args):
+            self.save({'issues': []})
+            return resolve(*args)
+
+        with patch.object(r, 'safe_path', side_effect=edit_during_validation):
+            r.report(self.root, self.run)
+        self.assertEqual((self.run / 'report.md').read_bytes(), saved)
+        self.assertEqual(self.get_review(), {'issues': []})
+
+    def test_reject_unrenderable_fields_and_invisible_rationale(self):
+        review = self.get_review()
+        for value in (float('nan'), float('inf'), '\ud800'):
+            review['scope_note'] = value
+            (self.run / 'review.json').write_text(json.dumps(review), encoding='utf-8')
+            with self.assertRaises(ValueError):
+                r.report(self.root, self.run)
+            self.assertFalse((self.run / 'report.md').exists())
+        review.update(scope_note='Synthetic exercise', review_mode='single-agent')
+        review['decisions'][0].update(status='NA', reason=' \u200b\n')
+        self.save(review)
+        self.assertFalse(r.validate(self.root, self.run)['machine_valid'])
+
+    def test_manifest_rejects_two_descriptions_for_one_asset(self):
+        path = self.run / 'manifest.json'
+        manifest = r.read_json(path)
+        manifest['assets'].append(dict(manifest['assets'][0], categories=['institution']))
+        r.dump(path, manifest)
+        self.save(dict(self.get_review(), manifest_sha256=r.sha(path)))
+        with self.assertRaisesRegex(ValueError, 'duplicate manifest asset'):
+            r.validate(self.root, self.run)
+
     def test_outside_path(self):
         with self.assertRaises((ValueError,OSError)):r.safe_path(self.root,'../not-allowed')
     def test_supported_finding(self):
@@ -78,5 +155,22 @@ class ReviewTests(unittest.TestCase):
         with zipfile.ZipFile(zpath,'w') as z:
             for name,value in {'thesis_writing_logic_implementation.md':'synthetic','schema/function_registry.json':'{"labels":[{"code":"F01"}]}','schema/relation_registry.json':'{"relations":[{"name":"supports"}]}','schema/writing_quality.schema.json':'{}','schema/composition_plan.schema.json':'{}','schema/data_contract.md':'synthetic'}.items(): z.writestr('writing_logic/'+name,value)
         self.assertEqual(r.adapter(zpath)['function_codes'],['F01'])
+        cfg = r.read_json(self.config)
+        cfg['writing_logic_zip'] = zpath.name
+        r.dump(self.config, cfg)
+        run = self.root / 'with_adapter'
+        r.prepare(self.root, self.config, run)
+        self.assertTrue(r.validate(self.root, run)['machine_valid'])
+        zpath.write_bytes(b'new version')
+        self.assertFalse(r.validate(self.root, run)['machine_valid'])
+
+        # Older manifests contain the archive fingerprint without a project path.
+        path = run / 'manifest.json'
+        legacy = r.read_json(path)
+        del legacy['writing_logic']['path']
+        r.dump(path, legacy)
+        review = r.read_json(run / 'review.json')
+        r.dump(run / 'review.json', dict(review, manifest_sha256=r.sha(path)))
+        self.assertTrue(r.validate(self.root, run)['machine_valid'])
 
 if __name__=='__main__':unittest.main()
